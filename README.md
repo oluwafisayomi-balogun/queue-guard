@@ -16,13 +16,6 @@ Built on the [Buffer API](https://developers.buffer.com/) for [Buffer Commit](ht
 
 > Status: in development.
 
-## Docs
-
-| Doc | What's in it |
-|---|---|
-| [DESIGN.md](docs/DESIGN.md) | How it works, data model, checks, security, failure modes |
-| [decisions/](docs/decisions/) | Why we chose what we chose |
-
 ## Run it locally
 
 Requirements: Node 22, a Buffer account, and a Buffer **app client** (Settings → API → App clients) with the redirect URI `https://localhost:3000/callback`.

@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Secrets and local keys
+.env
+.env.*
+!.env.example
+.session-key
+certs/
+
+# Private planning docs and assistant instructions (not for the public repo)
+internal/
+# Design docs stay private until the contest is judged; see CLAUDE.md
+docs/
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Tooling and OS
+.vercel/
+.DS_Store
+*.log
+coverage/
+.vscode/
+.idea/
