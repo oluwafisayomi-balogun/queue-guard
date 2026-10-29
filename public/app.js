@@ -72,7 +72,9 @@ function describeChannel() {
   const network = MEDIA_FIRST[selectedService()]
   const hint = $('media-hint')
   hint.textContent = network ? `${network} posts need an image or video.` : ''
-  hint.hidden = !network
+  // The line keeps its space when empty, so switching channels doesn't
+  // resize the card and shift the vertically centred page.
+  hint.style.visibility = network ? 'visible' : 'hidden'
 }
 
 $('channel').addEventListener('change', describeChannel)
