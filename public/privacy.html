@@ -11,7 +11,7 @@
       <header><div><h1>Privacy</h1><p class="sub">How this sample app handles data.</p></div></header>
       <section>
         <p>Queue Guard uses Buffer OAuth only to read the connected account's organizations and channels and to create a draft requested by the user.</p>
-        <p>Access tokens are kept in an encrypted, HTTP-only session cookie and are not exposed to browser JavaScript. This sample does not use analytics, sell personal data, or persist Buffer data in an application database.</p>
+        <p>Your Buffer access tokens are encrypted (AES-256-GCM) and stored in our database. They never reach your browser: the session cookie holds only an internal user id. We keep your Buffer account id, name, email and organization list so the app can load without asking Buffer again. Disconnecting deletes all of it. We do not use analytics or sell personal data.</p>
         <p>Disconnecting clears the local session. For questions about a deployment of this sample, contact that deployment's operator.</p>
       </section>
     </main>

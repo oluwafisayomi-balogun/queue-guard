@@ -92,7 +92,7 @@ async function start() {
   $('account').textContent = `Connected as ${account.name || account.email}`
 
   const grant = $('grant')
-  grant.textContent = 'Tokens stay in a sealed HttpOnly cookie, and access renews automatically. Reconnect if that ever fails.'
+  grant.textContent = 'Your Buffer tokens are encrypted on our server and never reach this page. Access renews automatically. Reconnect if that ever fails.'
   grant.hidden = false
 
   const organization = $('organization')

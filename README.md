@@ -18,7 +18,7 @@ Built on the [Buffer API](https://developers.buffer.com/) for [Buffer Commit](ht
 
 ## Run it locally
 
-Requirements: Node 22, a Buffer account, and a Buffer **app client** (Settings → API → App clients) with the redirect URI `https://localhost:3000/callback`.
+Requirements: Node 22, a Buffer account, a Buffer **app client** (Settings → API → App clients) with the redirect URI `https://localhost:3000/callback`, and a Postgres database (a free [Neon](https://neon.tech) project works).
 
 **Use Node 22.** Newer versions (Node 26) broke the HTTPS calls to Buffer in local testing. Production and CI run Node 22. With Homebrew:
 
@@ -27,9 +27,19 @@ brew install node@22                                     # once; sits beside any
 export PATH="/opt/homebrew/opt/node@22/bin:$PATH"        # this terminal only
 
 npm install
-cp .env.example .env     # fill in BUFFER_CLIENT_ID and BUFFER_CLIENT_SECRET
+cp .env.example .env     # fill in BUFFER_CLIENT_ID, BUFFER_CLIENT_SECRET, DATABASE_URL and TOKEN_KEY
+npm run db:migrate       # creates the tables; safe to run again
 npm start                # https://localhost:3000 (accept the self-signed certificate once)
 npm test
+```
+
+Buffer tokens are stored encrypted (AES-256-GCM) in Postgres; the session cookie holds only a user id.
+
+The token-refresh lock tests need a throwaway Postgres on localhost, and skip without one:
+
+```bash
+docker run -d --name qg-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=queue_guard_test -p 5432:5432 postgres:17
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/queue_guard_test npm test
 ```
 
 Or start it in one line: `PATH="/opt/homebrew/opt/node@22/bin:$PATH" npm start`
@@ -37,3 +47,4 @@ Or start it in one line: `PATH="/opt/homebrew/opt/node@22/bin:$PATH" npm start`
 ## Credits
 
 Started from Buffer's [app client starter app](https://github.com/bufferapp/buffer-sample-apps/tree/main/samples/app-client-starter-app) (MIT, see [LICENSE.buffer-starter](LICENSE.buffer-starter)).
+

@@ -7,7 +7,8 @@ process.env.SESSION_SECRET = 'a'.repeat(32)
 process.env.REDIRECT_URI = 'https://example.test/callback'
 
 const { defaultRedirectUri, loginUnavailableReason } = await import('../lib/config.js')
-const { buildAuthorizeUrl, buildPostInput, createPkcePair, exchangeCodeForTokens, refreshTokens, requestTokens } = await import('../lib/buffer.js')
+const { buildAuthorizeUrl, buildPostInput, createPkcePair } = await import('../lib/buffer.js')
+const { exchangeCodeForTokens, refreshTokens, requestTokens } = await import('../lib/tokens.js')
 
 test('PKCE pairs use an S256 base64url challenge', () => {
   const { verifier, challenge } = createPkcePair()
