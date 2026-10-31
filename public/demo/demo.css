@@ -1,0 +1,49 @@
+/* Deliberately plain: these pages stand in for other people's websites, so
+   they don't use Queue Guard's own look. */
+:root {
+  --bg: #fbfaf7;
+  --text: #22201c;
+  --muted: #6b665d;
+  --line: #e4e0d8;
+  --bad: #b3261e;
+  --warn: #8a5a00;
+  --ok: #1f6b3a;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1917;
+    --text: #ece9e3;
+    --muted: #a39d92;
+    --line: #34312c;
+    --bad: #f2b8b5;
+    --warn: #f0c46c;
+    --ok: #8fd3a5;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.55 Georgia, 'Times New Roman', serif;
+}
+.notice {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 13px/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+main { max-width: 640px; margin: 0 auto; padding: 40px 16px; }
+.site { margin: 0; color: var(--muted); font: 600 13px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin: 8px 0; font-size: 2rem; line-height: 1.2; }
+.meta { margin: 0 0 12px; font-size: 1.15rem; }
+.status { display: inline-block; font: 600 14px system-ui, sans-serif; }
+.status.bad { color: var(--bad); }
+.status.warn { color: var(--warn); }
+.status.ok { color: var(--ok); }
+ul { padding-left: 20px; }
+li { margin: 6px 0; }
+a { color: inherit; }

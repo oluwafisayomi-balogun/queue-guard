@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Stoneware mug | Tidewater Supply (demo)</title>
+    <link rel="stylesheet" href="/demo/demo.css" />
+    <!-- The demo pages share this layout; change them together. The JSON-LD
+         below is what Queue Guard reads, so keep it true to the visible page. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Kitchen"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Stoneware mug"
+              }
+            ]
+          },
+          {
+            "@type": "Product",
+            "name": "Stoneware mug",
+            "offers": {
+              "@type": "Offer",
+              "price": "24.00",
+              "priceCurrency": "USD",
+              "availability": "http://schema.org/InStock"
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <p class="notice">Fictional page for the Queue Guard demo. Not a real shop.</p>
+    <main>
+      <p class="site">Tidewater Supply</p>
+      <h1>Stoneware mug</h1>
+      <p class="meta">$24</p>
+      <p class="status ok">In stock</p>
+      <p>Hand-glazed, 350 ml, dishwasher safe. Was $18 until November; the new price covers this season&#x27;s clay.</p>
+      <p><a href="/demo">All demo pages</a></p>
+    </main>
+  </body>
+</html>

@@ -8,8 +8,9 @@
     "start": "node server.js",
     "certs": "node scripts/generate-cert.js",
     "test": "node --test",
-    "lint": "node --check server.js && node --check api/index.js && node --check lib/app.js && node --check lib/buffer.js && node --check lib/config.js && node --check lib/db.js && node --check lib/quota.js && node --check lib/session.js && node --check lib/tokens.js && node --check lib/users.js && node --check scripts/migrate.js && node --check public/app.js",
-    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js"
+    "lint": "node --check server.js && node --check api/index.js && node --check lib/app.js && node --check lib/buffer.js && node --check lib/config.js && node --check lib/db.js && node --check lib/quota.js && node --check lib/session.js && node --check lib/tokens.js && node --check lib/users.js && node --check scripts/migrate.js && node --check public/app.js && node --check scripts/seed-posts.js && node --check scripts/seed-queue.js",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "seed": "node scripts/seed-queue.js"
   },
   "engines": {
     "node": "22.x"
