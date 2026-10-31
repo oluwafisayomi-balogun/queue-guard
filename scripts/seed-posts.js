@@ -7,6 +7,11 @@
 // nothing can publish before judging ends even if a queue were unpaused.
 // The links point at the demo pages in public/demo.
 //
+// Buffer's free plan holds at most 10 scheduled posts per channel (Buffer
+// refused the 11th on Oct 31), so each channel gets exactly 10. A test keeps
+// it that way. The first 10 Bluesky posts are already in the queue: change
+// their text and a re-run would create them again.
+//
 // Not listed per post: `channel_paused`. Both test queues are paused on
 // purpose, so every scan raises it once per channel.
 
@@ -45,30 +50,9 @@ export function seedPosts(baseUrl) {
     { channel: 'bluesky', dueAt: '2026-12-12T10:00:00+01:00', expect: ['link_broken'],
       text: 'Our new lookbook is live! https://lookbook.queue-guard-demo.invalid/' },
 
-    // Time phrases
+    // Time phrase
     { channel: 'bluesky', dueAt: '2026-12-02T10:00:00+01:00', expect: ['stale_time_phrase'],
       text: 'Our Black Friday deal ends Nov 30. Last chance for 25% off everything!' },
-    { channel: 'bluesky', dueAt: '2026-12-09T10:00:00+01:00', expect: ['stale_time_phrase'],
-      text: 'Only a few days left: free shipping ends Dec 6.' },
-    { channel: 'bluesky', dueAt: '2026-12-18T12:00:00+01:00', expect: [],
-      text: `Last call for holiday orders: order by Dec 20 for delivery before Christmas. ${hoodie}` },
-
-    // Events
-    { channel: 'bluesky', dueAt: '2026-12-10T17:00:00+01:00', expect: ['event_cancelled'],
-      text: `The Night Owls meetup is on Dec 12: talks, pizza, good people. RSVP: ${meetup}` },
-    { channel: 'bluesky', dueAt: '2026-12-08T09:00:00+01:00', expect: ['event_changed', 'event_date_mismatch'],
-      text: `Webinar: planning your holiday content, live on Dec 10. Save your spot: ${webinar}` },
-    { channel: 'bluesky', dueAt: '2026-12-09T12:00:00+01:00', expect: ['event_already_started'],
-      text: `Seats are going fast for our candle-making workshop! ${demo('events/candle-workshop')}` },
-    { channel: 'bluesky', dueAt: '2026-12-15T10:00:00+01:00', expect: [],
-      text: `The Winter Makers Market is on Dec 19. Forty makers, hot cider. See you there! ${market}` },
-    // "Tomorrow" from Dec 16 is Dec 17, but the market is on the 19th.
-    { channel: 'bluesky', dueAt: '2026-12-16T10:00:00+01:00', expect: ['event_date_mismatch'],
-      text: `Doors open tomorrow at 10am for the Winter Makers Market. ${market}` },
-
-    // Nothing to check
-    { channel: 'bluesky', dueAt: '2026-12-14T10:00:00+01:00', expect: [],
-      text: 'Thank you for an amazing year. We read every message you send us 💛' },
 
     /* -------------------------------------------------------- instagram */
     // Same problems on a second network: issues are per post, not per link.
@@ -84,5 +68,15 @@ export function seedPosts(baseUrl) {
       text: `Night Owls meetup, Dec 12. Come say hi! ${meetup}` },
     { channel: 'instagram', dueAt: '2026-12-15T10:00:00+01:00', expect: [],
       text: `Winter Makers Market, Dec 19. Forty makers, hot cider. ${market}` },
+    // Moved from Bluesky when it hit the 10-post limit.
+    { channel: 'instagram', dueAt: '2026-12-09T10:00:00+01:00', expect: ['stale_time_phrase'],
+      text: 'Only a few days left: free shipping ends Dec 6.' },
+    { channel: 'instagram', dueAt: '2026-12-18T12:00:00+01:00', expect: [],
+      text: `Last call for holiday orders: order by Dec 20 for delivery before Christmas. ${hoodie}` },
+    { channel: 'instagram', dueAt: '2026-12-09T12:00:00+01:00', expect: ['event_already_started'],
+      text: `Seats are going fast for our candle-making workshop! ${demo('events/candle-workshop')}` },
+    // "Tomorrow" from Dec 16 is Dec 17, but the market is on the 19th.
+    { channel: 'instagram', dueAt: '2026-12-16T10:00:00+01:00', expect: ['event_date_mismatch'],
+      text: `Doors open tomorrow at 10am for the Winter Makers Market. ${market}` },
   ]
 }

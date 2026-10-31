@@ -168,9 +168,13 @@ for (const seed of todo) {
     mode: 'customScheduled',
     dueAt: new Date(seed.dueAt).toISOString(),
     saveToDraft: false,
+    // Buffer can't auto-publish to a personal Instagram profile; it sends a
+    // phone reminder instead ("notification"). Our test account is personal,
+    // and a reminder can never post by itself, which suits test posts anyway.
+    ...(channel.service === 'instagram' && { schedulingType: 'notification' }),
   }
   const result = (await call(CREATE_POST, { input })).createPost
-  if (!result?.post) fail(`Buffer refused a ${seed.channel} post: ${result?.message}. Stopped; nothing was retried. Run again to continue.`)
+  if (!result?.post) fail(`Buffer refused the ${seed.channel} post: ${result?.message}. Stopped; nothing was retried. Run again to continue.`)
   console.log(`  ✓ ${seed.channel.padEnd(9)} ${result.post.id}  ${result.post.dueAt}`)
 }
 console.log(`\n  Done. Open Buffer to see them: https://publish.buffer.com\n`)

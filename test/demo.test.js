@@ -37,6 +37,12 @@ test('seed posts fit Bluesky, are dated December 2026 and never publish before j
   }
 })
 
+test('no channel gets more than the free plan limit of 10 scheduled posts', () => {
+  const perChannel = {}
+  for (const post of seedPosts(BASE)) perChannel[post.channel] = (perChannel[post.channel] || 0) + 1
+  for (const [channel, count] of Object.entries(perChannel)) assert.ok(count <= 10, `${channel} has ${count} seeded posts`)
+})
+
 test('every check in the design has at least one seeded post, except those a seed cannot cause', () => {
   const planted = new Set(seedPosts(BASE).flatMap((post) => post.expect))
   // post_failed needs Buffer to fail a publish; posting_limit needs a full
