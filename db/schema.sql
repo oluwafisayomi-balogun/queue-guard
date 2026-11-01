@@ -69,6 +69,8 @@ CREATE TABLE IF NOT EXISTS url_cache (
   jsonld       jsonb,
   fetched_at   timestamptz NOT NULL DEFAULT now()
 );
+-- Why a fetch failed ({ code, message }), so a cached failure still says why.
+ALTER TABLE url_cache ADD COLUMN IF NOT EXISTS error jsonb;
 
 CREATE TABLE IF NOT EXISTS action_log (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

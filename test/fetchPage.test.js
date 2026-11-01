@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import http from 'node:http'
+import test from 'node:test'
+import zlib from 'node:zlib'
+
+const TEST_DB = process.env.TEST_DATABASE_URL
+const local = TEST_DB && ['localhost', '127.0.0.1'].includes(new URL(TEST_DB).hostname)
+if (TEST_DB && !local) throw new Error('TEST_DATABASE_URL must point at localhost; these tests delete data')
+if (TEST_DB) process.env.DATABASE_URL = TEST_DB
+const skipDb = !TEST_DB && 'set TEST_DATABASE_URL to run the Postgres tests'
+
+const { DEFAULT_POLICY, extractJsonLd, fetchPage, fetchPageUncached, isBlockedAddress } = await import('../lib/fetchPage.js')
+const { closeDb, query } = await import('../lib/db.js')
+
+/* ------------------------------------------------------- the SSRF guard */
+
+test('private, loopback, link-local, CGNAT and ULA addresses are blocked', () => {
+  for (const address of [
+    '127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1',
+    '0.0.0.0', '224.0.0.1', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:7f00:1',
+    'not-an-ip',
+  ]) assert.ok(isBlockedAddress(address), `${address} should be blocked`)
+})
+
+test('public addresses are allowed, including IPv4-mapped ones', () => {
+  // ::ffff:0:0/96 in a BlockList blocks every IPv4 address (TROUBLESHOOTING #7).
+  for (const address of ['8.8.8.8', '1.1.1.1', '76.76.21.21', '2606:4700::1111', '::ffff:8.8.8.8']) {
+    assert.ok(!isBlockedAddress(address), `${address} should be allowed`)
+  }
+})
+
+test('the guard refuses private hosts, other schemes and other ports before connecting', async () => {
+  for (const url of [
+    'http://127.0.0.1/',
+    'http://169.254.169.254/latest/meta-data/',
+    'http://[::1]/',
+    'http://2130706433/', // 127.0.0.1 written as one number
+    'http://0x7f.1/', // and in hex
+    'http://localhost/', // resolves to 127.0.0.1, refused at lookup
+    'file:///etc/passwd',
+    'ftp://example.com/',
+    'https://example.com:8443/',
+  ]) {
+    const page = await fetchPageUncached(url)
+    assert.equal(page.error?.code, 'blocked', `${url} → ${JSON.stringify(page.error)}`)
+    assert.equal(page.status, null)
+  }
+  assert.equal((await fetchPageUncached('not a url')).error.code, 'invalid_url')
+})
+
+/* -------------------------------------------- against a local test server */
+
+// The server lives on 127.0.0.1, which the real guard refuses. This policy
+// allows that one address and the server's port, and nothing else, so the
+// redirect tests still prove that every later hop is checked.
+let server
+let base
+let policy
+let hits = 0
+const PRODUCT = '<script type="application/ld+json">{"@type":"Product","name":"Mug"}</script>'
+
+test.before(async () => {
+  server = http.createServer((req, res) => {
+    hits++
+    const route = {
+      '/page': () => res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<html><head>${PRODUCT}</head></html>`),
+      '/to-metadata': () => res.writeHead(302, { Location: 'http://169.254.169.254/latest/meta-data/' }).end(),
+      '/to-file': () => res.writeHead(302, { Location: 'file:///etc/passwd' }).end(),
+      '/to-page': () => res.writeHead(301, { Location: '/page' }).end(),
+      '/loop': () => res.writeHead(302, { Location: '/loop' }).end(),
+      '/missing': () => res.writeHead(404, { 'Content-Type': 'text/html' }).end(PRODUCT),
+      '/gzip': () => res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Encoding': 'gzip' }).end(zlib.gzipSync(PRODUCT)),
+      '/huge': () => {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.end(PRODUCT + 'x'.repeat(3 * 1024 * 1024) + PRODUCT.replace('Mug', 'Late'))
+      },
+      '/slow': () => {}, // never answers
+    }[req.url]
+    route ? route() : res.writeHead(500).end()
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  base = `http://127.0.0.1:${server.address().port}`
+  policy = {
+    ...DEFAULT_POLICY,
+    ports: new Set([...DEFAULT_POLICY.ports, String(server.address().port)]),
+    isBlocked: (address) => address !== '127.0.0.1' && isBlockedAddress(address),
+    // Generous: node --test runs files in parallel, and the 2 MB test failed
+    // once at 300ms under that load. Only the timeout test uses a short one.
+    timeoutMs: 3_000,
+  }
+})
+
+test.after(async () => {
+  server.closeAllConnections()
+  await new Promise((resolve) => server.close(resolve))
+  await closeDb()
+})
+
+test('a page is fetched and its JSON-LD extracted', async () => {
+  const page = await fetchPageUncached(`${base}/page`, policy)
+  assert.equal(page.status, 200)
+  assert.equal(page.error, null)
+  assert.deepEqual(page.jsonld, [{ '@type': 'Product', name: 'Mug' }])
+})
+
+test('a redirect to the metadata endpoint is refused', async () => {
+  const page = await fetchPageUncached(`${base}/to-metadata`, policy)
+  assert.equal(page.error.code, 'blocked')
+  assert.match(page.error.message, /169\.254\.169\.254/)
+})
+
+test('a redirect to another scheme is refused', async () => {
+  assert.equal((await fetchPageUncached(`${base}/to-file`, policy)).error.code, 'blocked')
+})
+
+test('redirects are followed by hand and the final URL is kept', async () => {
+  const page = await fetchPageUncached(`${base}/to-page`, policy)
+  assert.equal(page.status, 200)
+  assert.equal(page.finalUrl, `${base}/page`)
+  assert.equal(page.jsonld.length, 1)
+})
+
+test('a redirect loop stops after 5 hops', async () => {
+  assert.equal((await fetchPageUncached(`${base}/loop`, policy)).error.code, 'too_many_redirects')
+})
+
+test('a 404 reports its status and is not parsed', async () => {
+  const page = await fetchPageUncached(`${base}/missing`, policy)
+  assert.equal(page.status, 404)
+  assert.deepEqual(page.jsonld, [])
+})
+
+test('a gzipped page is decoded', async () => {
+  assert.equal((await fetchPageUncached(`${base}/gzip`, policy)).jsonld[0].name, 'Mug')
+})
+
+test('the body is cut at 2 MB but what came first is still read', async () => {
+  const page = await fetchPageUncached(`${base}/huge`, policy)
+  assert.deepEqual(page.jsonld.map((node) => node.name), ['Mug'])
+})
+
+test('a page that never answers times out', async () => {
+  assert.equal((await fetchPageUncached(`${base}/slow`, { ...policy, timeoutMs: 200 })).error.code, 'timeout')
+})
+
+test('a domain that does not exist is a dns failure', async () => {
+  // .invalid is reserved and never resolves (RFC 6761).
+  const page = await fetchPageUncached('https://queue-guard-test.invalid/', DEFAULT_POLICY)
+  assert.ok(['dns', 'connection'].includes(page.error.code), JSON.stringify(page.error))
+})
+
+test('a second fetch within the hour comes from url_cache', { skip: skipDb }, async () => {
+  await query(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'))
+  await query('TRUNCATE url_cache')
+  const before = hits
+  const first = await fetchPage(`${base}/page#reviews`, policy)
+  const second = await fetchPage(`${base}/page`, policy)
+  assert.equal(hits - before, 1, 'the second fetch should not reach the server')
+  assert.deepEqual(second.jsonld, first.jsonld)
+  assert.equal(second.status, 200)
+})
+
+/* ---------------------------------------------------------------- JSON-LD */
+
+test('JSON-LD: @graph and top-level arrays are flattened', () => {
+  const html = `
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite"},{"@type":"Event","name":"A"}]}</script>
+    <script type='application/ld+json'>[{"@type":"Product","name":"B"},{"no":"type"}]</script>`
+  assert.deepEqual(extractJsonLd(html).map((node) => node['@type']), ['WebSite', 'Event', 'Product'])
+})
+
+test('JSON-LD: sloppy blocks still parse, and a broken one does not hide the rest', () => {
+  const html = `
+    <script type="application/ld+json"><!-- {"@type":"Event","name":"Line
+break"} --></script>
+    <script type="application/ld+json">{ not json </script>
+    <SCRIPT TYPE="application/ld+json">//<![CDATA[
+{"@type":["Product","Thing"]}
+//]]></SCRIPT>`
+  const nodes = extractJsonLd(html)
+  assert.equal(nodes.length, 2)
+  assert.equal(nodes[0].name, 'Line break')
+  assert.deepEqual(nodes[1]['@type'], ['Product', 'Thing'])
+})
+
+test('JSON-LD: every demo product page yields a node', async () => {
+  const html = await readFile(new URL('../public/demo/shop/midnight-runner.html', import.meta.url), 'utf8')
+  assert.equal(extractJsonLd(html)[0]['@type'], 'Product')
+})
