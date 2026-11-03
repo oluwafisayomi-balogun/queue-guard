@@ -4,16 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Queue Guard privacy</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=7" />
   </head>
   <body>
-    <main>
-      <header><div><h1>Privacy</h1><p class="sub">How this sample app handles data.</p></div></header>
-      <section>
-        <p>Queue Guard uses Buffer OAuth only to read the connected account's organizations and channels and to create a draft requested by the user.</p>
-        <p>Your Buffer access tokens are encrypted (AES-256-GCM) and stored in our database. They never reach your browser: the session cookie holds only an internal user id. We keep your Buffer account id, name, email and organization list so the app can load without asking Buffer again. Disconnecting deletes all of it. We do not use analytics or sell personal data.</p>
-        <p>Disconnecting clears the local session. For questions about a deployment of this sample, contact that deployment's operator.</p>
+    <div class="shell">
+      <header class="top"><div><h1>Privacy</h1><p class="sub">What Queue Guard keeps, and why.</p></div></header>
+      <section class="connect card">
+        <p>Queue Guard uses Buffer OAuth to read your scheduled posts and, only when you choose a fix and confirm it, to edit, reschedule, delete or save a post as an Idea.</p>
+        <p>Your Buffer access tokens are encrypted (AES-256-GCM) and stored in our database. They never reach your browser: the session cookie holds only an internal user id.</p>
+        <p>We keep your Buffer account id, name, email and organization list; for each scan, your channels and a 140-character preview of each queued post with its time; the issues found (with the evidence, such as the linked page's stock status); and a log of the fixes you applied. Full post text is read from Buffer when you open a fix and is not stored. Linked pages are cached for an hour, shared by all users.</p>
+        <p>Disconnecting deletes all of it. We do not use analytics or sell personal data.</p>
+        <a class="link" href="/">Back to Queue Guard</a>
       </section>
-    </main>
+    </div>
   </body>
 </html>

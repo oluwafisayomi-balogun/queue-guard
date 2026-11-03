@@ -42,6 +42,11 @@ CREATE TABLE IF NOT EXISTS scans (
   error         text
 );
 CREATE INDEX IF NOT EXISTS scans_user_started ON scans (user_id, started_at DESC);
+-- What the scan saw, so the dashboard and timeline load without a Buffer
+-- call: channels, and per post its id, channel, status, dueAt and a
+-- 140-character preview (never the full text), plus the links it couldn't
+-- check. A fix updates the latest one in place.
+ALTER TABLE scans ADD COLUMN IF NOT EXISTS snapshot jsonb;
 
 CREATE TABLE IF NOT EXISTS issues (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -84,6 +89,14 @@ CREATE TABLE IF NOT EXISTS action_log (
 );
 CREATE INDEX IF NOT EXISTS action_log_user_created ON action_log (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS action_log_issue ON action_log (issue_id);
+-- ok is NULL while a write is in flight, and stays NULL if we never learned
+-- how it ended (the connection dropped mid-request). That is the honest
+-- answer: Buffer writes have no idempotency key, so we can't ask again.
+ALTER TABLE action_log ALTER COLUMN ok DROP NOT NULL;
+-- One row per reviewed change. A double click, or a replayed request, hits
+-- the unique index instead of sending the same write to Buffer twice.
+ALTER TABLE action_log ADD COLUMN IF NOT EXISTS request_id text;
+CREATE UNIQUE INDEX IF NOT EXISTS action_log_request ON action_log (user_id, request_id);
 
 -- The latest RateLimit headers Buffer sent, one row per app client. The quota
 -- is shared by every user of the client, so this is global, not per user.

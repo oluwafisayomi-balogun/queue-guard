@@ -11,69 +11,95 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=6" />
+    <link rel="stylesheet" href="/styles.css?v=7" />
   </head>
   <body>
-    <main>
-      <header>
-        <div class="mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M4 7h16" /><path d="M4 12h10" /><path d="M4 17h6" />
-          </svg>
+    <div class="shell">
+      <header class="top">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 7h16" /><path d="M4 12h10" /><path d="M4 17h6" />
+            </svg>
+          </div>
+          <div>
+            <h1>Queue Guard</h1>
+            <p class="sub">Buffer schedules your posts. Queue Guard makes sure they are still true when they go out.</p>
+          </div>
         </div>
-        <div>
-          <h1>Queue Guard</h1>
-          <p class="sub">Buffer schedules your posts. Queue Guard makes sure they are still true when they go out.</p>
+        <div id="who" class="who" hidden>
+          <span class="dot" aria-hidden="true"></span>
+          <span id="account"></span>
+          <button id="logout" class="link" type="button">Disconnect</button>
         </div>
       </header>
 
-      <div id="banner" class="banner" hidden></div>
+      <div id="banner" class="banner" role="alert" hidden></div>
 
-      <section id="connect" hidden>
+      <section id="connect" class="connect card" hidden>
         <h2>Connect your account</h2>
-        <p>Queue Guard needs your permission to read your queue and fix the posts you choose.</p>
+        <p>Queue Guard reads your Buffer queue, opens every link in it, and flags posts that will be wrong by the time they go out: a sold-out product, a moved event, a dead link, a date that has passed.</p>
+        <p class="hint">Nothing changes in Buffer unless you choose a fix and confirm it.</p>
         <a class="btn" href="/auth/login">Connect Buffer</a>
       </section>
 
-      <section id="app" hidden>
-        <div class="who">
-          <span class="dot" aria-hidden="true"></span>
-          <span id="account"></span>
-          <button id="logout" class="link">Disconnect</button>
+      <main id="app" class="app" hidden>
+        <section class="bar card" aria-label="Queue health">
+          <dl id="summary" class="summary"></dl>
+          <div class="scan">
+            <button id="scan" class="btn" type="button">Scan queue</button>
+            <p id="scan-meta" class="meta" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <div class="panes">
+          <section class="pane card" aria-labelledby="issues-title">
+            <div class="pane-head">
+              <h2 id="issues-title">Issues</h2>
+              <div id="filters" class="chips" role="group" aria-label="Show">
+                <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="chip" data-filter="error" aria-pressed="false">Errors</button>
+                <button type="button" class="chip" data-filter="warning" aria-pressed="false">Warnings</button>
+              </div>
+            </div>
+            <div id="issues" class="scroll"></div>
+          </section>
+
+          <div class="side">
+            <section class="pane card" aria-labelledby="timeline-title">
+              <div class="pane-head">
+                <h2 id="timeline-title">Timeline</h2>
+                <div class="pager">
+                  <button id="prev" class="icon-btn" type="button" aria-label="Previous two weeks">‹</button>
+                  <span id="range"></span>
+                  <button id="next" class="icon-btn" type="button" aria-label="Next two weeks">›</button>
+                </div>
+              </div>
+              <p id="timeline-note" class="hint" hidden></p>
+              <div id="timeline" class="timeline"></div>
+            </section>
+
+            <section class="pane card" aria-labelledby="activity-title">
+              <div class="pane-head"><h2 id="activity-title">Activity</h2></div>
+              <ol id="activity" class="activity scroll"></ol>
+            </section>
+          </div>
         </div>
-        <p id="grant" class="hint" hidden></p>
+      </main>
 
-        <form id="form">
-          <label>
-            Organization
-            <select id="organization" required></select>
-          </label>
+      <footer class="colophon">An independent app built on the Buffer API. Not affiliated with or endorsed by Buffer. <a href="/privacy">Privacy</a></footer>
+    </div>
 
-          <label>
-            Channel
-            <select id="channel" required></select>
-          </label>
+    <dialog id="fix" aria-labelledby="fix-title">
+      <div class="dlg">
+        <div class="dlg-head">
+          <h2 id="fix-title">Fix this post</h2>
+          <button id="fix-close" class="icon-btn" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="fix-body" class="dlg-body"></div>
+      </div>
+    </dialog>
 
-          <label>
-            Post text
-            <textarea id="text" rows="4" required placeholder="What do you want to say?"></textarea>
-          </label>
-
-          <label>
-            <span>Media URL <span class="opt">optional</span></span>
-            <input id="media" type="url" placeholder="https://example.com/photo.jpg" />
-            <span id="media-hint" class="hint"></span>
-          </label>
-
-          <button id="submit" class="btn" type="submit">Add draft to queue</button>
-        </form>
-
-        <div id="result" class="result" hidden></div>
-      </section>
-
-      <footer class="colophon">An independent app built on the Buffer API. Not affiliated with or endorsed by Buffer.</footer>
-    </main>
-
-    <script src="/app.js?v=2" type="module"></script>
+    <script src="/app.js?v=3" type="module"></script>
   </body>
 </html>
