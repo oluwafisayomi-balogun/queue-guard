@@ -35,7 +35,7 @@ npm test
 
 Buffer tokens are stored encrypted (AES-256-GCM) in Postgres; the session cookie holds only a user id.
 
-The token-refresh lock tests need a throwaway Postgres on localhost, and skip without one:
+The database tests (the token-refresh lock, the scan, the page cache) need a throwaway Postgres on localhost, and skip without one:
 
 ```bash
 docker run -d --name qg-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=queue_guard_test -p 5432:5432 postgres:17
