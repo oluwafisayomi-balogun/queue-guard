@@ -32,15 +32,15 @@
   --err: #a82e1e;
   --err-dot: #e0533f;
   --focus: #293b52;
-  /* Roles that flip between themes. In light mode the main action is navy;
-     in dark mode it's the one lavender thing on the page. */
-  --btn-bg: #293b52;
-  --btn-ink: #fbfdff;
-  --btn-hover: #222e3e;
+  /* The main action, the mark and today are lavender in both themes, so
+     light and dark read as the same app. Navy text on lavender: about 10:1. */
+  --btn-bg: #e7ccff;
+  --btn-ink: #222e3e;
+  --btn-hover: #dcb8fb;
   --danger-bg: #a82e1e;
   --danger-ink: #fff;
-  --mark-bg: #293b52;
-  --mark-ink: #e7ccff;
+  --mark-bg: #e7ccff;
+  --mark-ink: #222e3e;
   --radius: 14px;
   --radius-sm: 8px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
