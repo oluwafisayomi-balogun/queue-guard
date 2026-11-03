@@ -13,7 +13,7 @@ if (TEST_DB && !local) throw new Error('TEST_DATABASE_URL must point at localhos
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB
 const skipDb = !TEST_DB && 'set TEST_DATABASE_URL to run the Postgres tests'
 
-const { ACTIONS, applyFix, availableFixes, buildEdit, copyPost, dismissIssue, ideaInput, reviewFix, suggestTime } = await import('../lib/fixes.js')
+const { ACTIONS, applyFix, availableFixes, buildEdit, copyPost, dismissIssue, ideaInput, recommendFix, reviewFix, suggestTime } = await import('../lib/fixes.js')
 const { describeTime, fromWallTime, toWallTime } = await import('../lib/time.js')
 const { csrfMatches } = await import('../lib/csrf.js')
 const { graphqlWithToken } = await import('../lib/buffer.js')
@@ -156,6 +156,29 @@ test('a park as Idea keeps the words, the network, the media and the day', () =>
   })
 })
 
+test('the suggested fix is the one that makes the words true, and only one Buffer allows', () => {
+  const all = availableFixes(blueskyPost(), NOW)
+  // Moving a post that names the wrong day leaves the words wrong.
+  assert.equal(recommendFix({ kind: 'event_date_mismatch' }, all, { dueLocal: 'x' }).action, 'edit_text')
+  assert.equal(recommendFix({ kind: 'stale_time_phrase' }, all, { dueLocal: 'x' }).action, 'reschedule')
+  assert.equal(recommendFix({ kind: 'stale_time_phrase' }, all, null).action, 'edit_text')
+  assert.equal(recommendFix({ kind: 'product_unavailable' }, all, null).action, 'park')
+  // LinkedIn can't be edited here, so a price problem falls back to what can be done.
+  const linkedin = availableFixes({ ...blueskyPost(), channelService: 'linkedin' }, NOW)
+  assert.deepEqual(recommendFix({ kind: 'product_price_changed' }, linkedin, null), { action: 'park', why: null })
+  assert.equal(recommendFix({ kind: 'link_broken' }, availableFixes({ ...blueskyPost(), allowedActions: [] }, NOW), null), null)
+})
+
+test('a review takes the channel and its timezone from the post itself', { skip: skipDb }, async () => {
+  const { userId, staleIssue } = await setup()
+  await query('UPDATE scans SET snapshot = NULL')
+  const post = { ...blueskyPost(), channel: { name: 'pearl', displayName: 'Pearl', timezone: 'America/New_York' } }
+  const review = await reviewFix(userId, staleIssue, { graphql: fakeBuffer({ 'bs-1': post }).graphql, now: NOW })
+  assert.equal(review.timeZone, 'America/New_York')
+  assert.equal(review.post.channel, 'Pearl')
+  assert.equal(review.post.dueLocal, '2026-12-02T04:00')
+})
+
 /* ------------------------------------------------------------- time.js */
 
 test('wall-clock times convert both ways in the channel\'s timezone, across daylight saving', () => {
@@ -279,7 +302,8 @@ test('a reschedule: review reads the post once, apply sends the whole post once,
   const result = await applyFix(userId, staleIssue, { action: 'reschedule', review: review.review, dueLocal: '2026-11-29T10:00' }, { graphql: buffer.graphql, fetchPage: noFetch, now: NOW })
   assert.equal(result.outcome, 'done')
   assert.equal(result.bufferCalls, 1)
-  assert.match(result.message, /Rechecked: no issues left/)
+  assert.match(result.message, /checked the post again: no problems left/)
+  assert.deepEqual(result.remaining, [])
 
   const edit = buffer.calls.find((call) => call.name === 'EditPost').variables.input
   assert.deepEqual(edit, { ...copyPost(blueskyPost()).input, dueAt: '2026-11-29T09:00:00.000Z' })

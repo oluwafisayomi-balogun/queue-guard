@@ -20,6 +20,11 @@ function h(tag, attrs = {}, ...children) {
   return element
 }
 
+// replaceChildren, skipping the null/false that conditional parts leave.
+const fill = (element, ...children) => element.replaceChildren(...children.flat().filter((child) => child != null && child !== false))
+
+const spinner = () => h('span', { class: 'spinner', 'aria-hidden': 'true' })
+
 const state = { session: null, data: null, filter: 'all', windowStart: null, windowNote: null }
 
 /* ------------------------------------------------------------------ api */
@@ -34,9 +39,6 @@ async function api(path, { method = 'GET', body } = {}) {
   return json
 }
 
-// replaceChildren, skipping the null/false that conditional parts leave.
-const fill = (element, ...children) => element.replaceChildren(...children.flat().filter((child) => child != null && child !== false))
-
 function showError(message) {
   $('banner').textContent = message || ''
   $('banner').hidden = !message
@@ -45,7 +47,8 @@ function showError(message) {
 /* ------------------------------------------------------------- formatting */
 
 const SERVICE = { bluesky: 'Bluesky', instagram: 'Instagram', linkedin: 'LinkedIn', twitter: 'X', facebook: 'Facebook', threads: 'Threads', mastodon: 'Mastodon', tiktok: 'TikTok', pinterest: 'Pinterest', youtube: 'YouTube', googlebusiness: 'Google Business' }
-const service = (name) => SERVICE[name] || name
+const service = (name) => SERVICE[name] || name || 'Channel'
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function ago(value) {
   const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60_000)
@@ -68,20 +71,22 @@ const channelOf = (id) => state.data.channels.find((channel) => channel.id === i
 const zoneOf = (channelId) => channelOf(channelId)?.timezone || undefined
 
 // A post's time as its channel's audience sees it.
-function when(value, timeZone) {
-  if (!value) return 'No time set'
+function when(value, timeZone, options = {}) {
+  if (!value) return 'no time set'
   try {
-    return new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date(value))
+    return new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...options }).format(new Date(value))
   } catch {
     return new Date(value).toLocaleString()
   }
 }
 
+const clock = (value, timeZone) => when(value, timeZone, { weekday: undefined, day: undefined, month: undefined })
+
 // "2026-11-29T10:00" (a wall time in the channel's zone) → "Sun 29 Nov, 10:00".
 function wallLabel(local) {
-  const [day, clock] = local.split('T')
-  const date = new Date(`${day}T00:00:00Z`)
-  return `${date.toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })}, ${clock}`
+  const [day, time] = local.split('T')
+  const date = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
+  return time ? `${date}, ${time}` : date
 }
 
 const dayKey = (value, timeZone) => {
@@ -102,21 +107,46 @@ function safeLink(url, label) {
   }
 }
 
-// The line under an issue: what we saw, and when.
+// One plain sentence per problem: why it matters to the people who'll see it.
+const WHY = {
+  link_broken: 'Anyone who taps the link lands on an error page.',
+  link_soft404: 'The link no longer goes where the post says: it lands on the home page.',
+  product_unavailable: "The post sells something buyers can't get.",
+  product_backorder: 'Buyers will wait longer than the post suggests.',
+  product_price_changed: "The price in the post doesn't match the shop.",
+  event_cancelled: "The post promotes an event that won't happen.",
+  event_changed: "The event's plans changed after the post was written.",
+  event_already_started: 'The post invites people to something that has already started.',
+  event_date_mismatch: 'The post names a different day from the event page.',
+  stale_time_phrase: 'The post mentions a day that will already be over.',
+  duplicate_post: 'Two posts on this channel say nearly the same thing.',
+  post_failed: "Buffer tried to publish this and couldn't.",
+  channel_paused: 'Nothing on this channel goes out until you resume the queue in Buffer.',
+  channel_disconnected: 'Buffer has lost access to this account. Reconnect it in Buffer.',
+}
+
+// What we looked at to find the problem.
 function evidenceLine(issue) {
   const e = issue.evidence || {}
   const parts = []
-  if (e.url) parts.push(safeLink(e.url))
-  if (issue.kind === 'product_price_changed' && e.postPrice) parts.push(`post says ${e.postPrice}, page says ${e.pagePrice} ${e.currency || ''}`.trim())
-  if (e.startDate && issue.kind.startsWith('event_')) parts.push(`starts ${when(e.startDate, zoneOf(issue.channel_id))}`)
-  if (issue.kind === 'post_failed' && e.message) parts.push(e.message)
+  if (e.url) parts.push(h('span', {}, 'We opened ', safeLink(e.url), e.checkedAt ? ` ${ago(e.checkedAt)}` : ''))
+  if (issue.kind === 'product_price_changed' && e.postPrice) parts.push(`post says ${e.postPrice}, shop says ${e.pagePrice} ${e.currency || ''}`.trim())
+  if (e.startDate && issue.kind.startsWith('event_')) parts.push(`event starts ${when(e.startDate, zoneOf(issue.channel_id))}`)
+  if (issue.kind === 'post_failed' && e.message) parts.push(`Buffer says: ${e.message}`)
   if (issue.kind === 'post_failed' && e.supportUrl) parts.push(safeLink(e.supportUrl, 'Buffer help'))
-  if (e.checkedAt) parts.push(`checked ${ago(e.checkedAt)}`)
   if (!parts.length) return null
   return h('p', { class: 'evidence' }, parts.flatMap((part, i) => (i ? [' · ', part] : [part])))
 }
 
+const severityPill = (severity) => h('span', { class: `pill ${severity}` }, severity === 'error' ? 'Error' : 'Warning')
+
 /* ------------------------------------------------------------ dashboard */
+
+function counts() {
+  const issues = state.data?.issues ?? []
+  const errors = issues.filter((issue) => issue.severity === 'error').length
+  return { errors, warnings: issues.length - errors }
+}
 
 function render() {
   renderSummary()
@@ -126,14 +156,13 @@ function render() {
 }
 
 function renderSummary() {
-  const { scan, issues } = state.data
-  const errors = issues.filter((issue) => issue.severity === 'error').length
-  const warnings = issues.length - errors
+  const { scan } = state.data
+  const { errors, warnings } = counts()
   const unchecked = scan?.unchecked?.length || 0
   const tile = (label, value, tone, note) => h('div', { class: `tile ${tone || ''}` }, h('dt', {}, label), h('dd', {}, String(value)), note ? h('span', { class: 'tile-note' }, note) : null)
   fill($('summary'),
-    tile('Errors', scan ? errors : '–', errors ? 'err' : 'ok'),
-    tile('Warnings', scan ? warnings : '–', warnings ? 'warn' : 'ok'),
+    tile('Errors', scan ? errors : '–', scan && errors ? 'err' : '', 'wrong when they go out'),
+    tile('Warnings', scan ? warnings : '–', scan && warnings ? 'warn' : '', 'worth a look'),
     tile('Posts checked', scan?.postsSeen ?? '–'),
     tile('Links opened', scan?.linksChecked ?? '–', null, unchecked ? `${unchecked} couldn't be checked` : null),
   )
@@ -143,16 +172,17 @@ function renderSummary() {
 function renderScanMeta() {
   const { scan } = state.data || {}
   $('scan-meta').textContent = scan
-    ? `Last scan ${ago(scan.finishedAt)} · ${scan.bufferCalls} Buffer call${scan.bufferCalls === 1 ? '' : 's'}${scan.truncated ? ' · first 300 posts only' : ''}`
+    ? `Last scan ${ago(scan.finishedAt)} · ${plural(scan.bufferCalls, 'Buffer call')}${scan.truncated ? ' · first 300 posts only' : ''}`
     : 'Not scanned yet. A scan costs 1 Buffer call.'
 }
 
-// Issues grouped by post, worst first, then soonest. Channel issues on top.
+// Issues grouped by post. Errors first; within each, channel problems first
+// (they hold up every post on the channel), then the soonest post.
 function renderIssues() {
   const { scan, issues, posts } = state.data
   const box = $('issues')
   if (!scan) {
-    box.replaceChildren(empty('Run your first scan', 'Queue Guard reads your queue, opens every link in it and checks the dates in each post against when it goes out.'))
+    fill(box, empty('Run your first scan', 'Queue Guard reads your queue, opens every link in it and checks the dates in each post against when it goes out.'))
     return
   }
   const shown = issues.filter((issue) => state.filter === 'all' || issue.severity === state.filter)
@@ -163,8 +193,6 @@ function renderIssues() {
   }
   const postById = new Map(posts.map((post) => [post.id, post]))
   const ordered = [...groups.entries()].sort(([a, x], [b, y]) => {
-    // Errors before warnings; within each, channel problems first (they
-    // hold up every post on the channel).
     const rank = (id, list) => (list.some((issue) => issue.severity === 'error') ? 0 : 2) + (id.startsWith('channel:') ? 0 : 1)
     return rank(a, x) - rank(b, y) || String(postById.get(a)?.dueAt).localeCompare(String(postById.get(b)?.dueAt))
   })
@@ -173,8 +201,8 @@ function renderIssues() {
   if (scan.unchecked?.length) children.push(uncheckedCard(scan.unchecked))
   if (!ordered.length) {
     children.unshift(issues.length
-      ? empty('Nothing here', 'No issues of this kind. Try another filter.')
-      : empty('All clear', `Nothing in your ${scan.postsSeen} queued post${scan.postsSeen === 1 ? '' : 's'} will be wrong when it goes out. Scan again before a busy week.`, 'ok'))
+      ? empty('Nothing here', 'No problems of this kind. Try another filter.')
+      : empty('All clear', `Nothing in your ${plural(scan.postsSeen, 'queued post')} will be wrong when it goes out. Scan again before a busy week.`, 'ok'))
   }
   fill(box, children)
 }
@@ -184,41 +212,58 @@ function empty(title, text, tone) {
 }
 
 function issueRow(issue, { fixable }) {
-  return h('li', { class: `issue ${issue.severity}` },
-    h('span', { class: 'sev', 'aria-label': issue.severity === 'error' ? 'Error' : 'Warning' }),
-    h('div', { class: 'issue-main' }, h('p', { class: 'issue-title' }, issue.title), evidenceLine(issue)),
+  return h('li', { class: 'issue' },
+    severityPill(issue.severity),
+    h('div', { class: 'issue-main' },
+      h('p', { class: 'issue-title' }, issue.title),
+      WHY[issue.kind] ? h('p', { class: 'issue-why' }, WHY[issue.kind]) : null,
+      evidenceLine(issue)),
     h('div', { class: 'issue-actions' },
-      fixable ? h('button', { type: 'button', class: issue.severity === 'error' ? 'btn small' : 'btn small quiet', onclick: () => openFix(issue) }, 'Fix…') : null,
+      // Quiet: the one filled button on the page is Scan queue.
+      fixable ? h('button', { type: 'button', class: 'btn small quiet', onclick: () => openFix(issue) }, 'Fix') : null,
       h('button', { type: 'button', class: 'link small', onclick: () => dismiss(issue) }, 'Dismiss')),
   )
 }
 
+function channelBadge(serviceName) {
+  return h('span', { class: `badge ${serviceName || ''}` }, service(serviceName))
+}
+
 function postCard(post, postId, issues) {
   const channel = channelOf(post?.channelId || issues[0].channel_id)
-  return h('article', { class: 'post', id: `post-${postId}` },
+  const card = h('article', { class: 'post fixable', id: `post-${postId}` },
     h('header', { class: 'post-head' },
-      h('span', { class: `badge ${channel?.service || ''}` }, service(channel?.service || post?.service || '')),
+      channelBadge(channel?.service || post?.service),
       h('span', { class: 'post-channel' }, channel?.name || ''),
-      h('span', { class: 'post-when' }, post ? `${when(post.dueAt, channel?.timezone)} · ${post.status === 'error' ? 'failed' : until(post.dueAt)}` : '')),
+      h('span', { class: 'post-when' }, post
+        ? post.status === 'error' ? `Failed · was due ${when(post.dueAt, channel?.timezone)}` : `Goes out ${when(post.dueAt, channel?.timezone)} · ${until(post.dueAt)}`
+        : '')),
     post ? h('p', { class: 'post-text' }, post.preview) : null,
     h('ul', { class: 'issue-list' }, issues.map((issue) => issueRow(issue, { fixable: true }))),
   )
+  // A click anywhere on the card opens the fix for its worst problem. Links
+  // and buttons inside keep their own job. Keyboard users have the Fix button.
+  card.addEventListener('click', (event) => {
+    if (event.target.closest('a, button')) return
+    openFix(issues.find((issue) => issue.severity === 'error') || issues[0])
+  })
+  return card
 }
 
 function channelCard(issues) {
   const channel = channelOf(issues[0].channel_id)
   return h('article', { class: 'post channel-issue' },
     h('header', { class: 'post-head' },
-      h('span', { class: `badge ${channel?.service || ''}` }, service(channel?.service || '')),
+      channelBadge(channel?.service),
       h('span', { class: 'post-channel' }, channel?.name || 'Channel'),
-      h('span', { class: 'post-when' }, 'Fix this in Buffer')),
+      h('span', { class: 'post-when' }, 'The whole channel · fix it in Buffer')),
     h('ul', { class: 'issue-list' }, issues.map((issue) => issueRow(issue, { fixable: false }))),
   )
 }
 
 function uncheckedCard(unchecked) {
   return h('details', { class: 'unchecked' },
-    h('summary', {}, `${unchecked.length} link${unchecked.length === 1 ? '' : 's'} couldn't be checked`),
+    h('summary', {}, `${plural(unchecked.length, 'link')} couldn't be checked`),
     h('p', { class: 'hint' }, "Some sites turn automated visitors away. These links aren't marked as broken: we just can't vouch for them."),
     h('ul', {}, unchecked.map((link) => h('li', {}, safeLink(link.url), h('span', { class: 'muted' }, ` · ${link.reason}`)))),
   )
@@ -226,13 +271,12 @@ function uncheckedCard(unchecked) {
 
 /* --------------------------------------------------------------- timeline */
 
+// The week ahead, one lane per channel: when each post goes out, and which
+// ones have problems. A chip per post, coloured by its worst problem.
 const DAY = 86_400_000
-const WINDOW_DAYS = 14
+const WINDOW_DAYS = 7
 
-function todayKey() {
-  return new Date().toISOString().slice(0, 10)
-}
-
+const todayKey = () => dayKey(new Date())
 const addDays = (key, n) => new Date(Date.parse(`${key}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10)
 
 function renderTimeline() {
@@ -240,30 +284,32 @@ function renderTimeline() {
   const box = $('timeline')
   const note = $('timeline-note')
   if (!scan) {
-    box.replaceChildren(h('p', { class: 'hint' }, 'Your queued posts appear here after a scan, one lane per channel.'))
+    fill(box, h('p', { class: 'hint' }, 'After a scan, this shows the week ahead: when each post goes out, one row per channel.'))
     $('range').textContent = ''
+    note.hidden = true
     return
   }
 
   const live = posts.filter((post) => post.dueAt && post.status !== 'error')
   const keyed = live.map((post) => ({ ...post, day: dayKey(post.dueAt, channelOf(post.channelId)?.timezone) }))
-  // The window opens on today. If today's fortnight is empty but posts come
-  // later, jump to the first of them, and say so.
+  // The window opens on today. If this week is empty but posts come later,
+  // jump to the first of them, and say so.
   if (!state.windowStart) {
     state.windowStart = todayKey()
-    const first = keyed.map((post) => post.day).filter((day) => day >= state.windowStart).sort()[0]
     state.windowNote = null
+    const first = keyed.map((post) => post.day).filter((day) => day >= state.windowStart).sort()[0]
     if (first && first >= addDays(state.windowStart, WINDOW_DAYS)) {
       state.windowStart = first
-      state.windowNote = 'Nothing is scheduled in the next 14 days, so this starts at your first queued post.'
+      state.windowNote = `Nothing goes out this week. Your next post is on ${wallLabel(first)}.`
     }
   }
   note.textContent = state.windowNote || ''
   note.hidden = !state.windowNote
+
   const start = state.windowStart
   const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(start, i))
   const last = days[days.length - 1]
-  $('range').textContent = `${wallLabel(`${start}T`).replace(/, $/, '')} – ${wallLabel(`${last}T`).replace(/, $/, '')}`
+  $('range').textContent = `${wallLabel(start)} – ${wallLabel(last)}`
 
   const worst = new Map()
   for (const issue of issues) {
@@ -271,11 +317,11 @@ function renderTimeline() {
   }
 
   const today = todayKey()
-  const head = h('div', { class: 'tl-row tl-head' }, h('div', { class: 'tl-lane-name' }),
+  const head = h('div', { class: 'tl-row tl-head' }, h('div'),
     days.map((day) => {
       const date = new Date(`${day}T00:00:00Z`)
-      return h('div', { class: `tl-day ${day === today ? 'today' : ''} ${[0, 6].includes(date.getUTCDay()) ? 'weekend' : ''}` },
-        h('span', {}, date.toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'narrow' })),
+      return h('div', { class: `tl-day ${day === today ? 'today' : ''}` },
+        h('span', {}, date.toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short' })),
         h('b', {}, String(date.getUTCDate())))
     }))
 
@@ -284,23 +330,27 @@ function renderTimeline() {
     const later = mine.filter((post) => post.day > last).length
     return h('div', { class: 'tl-row' },
       h('div', { class: 'tl-lane-name', title: channel.name },
-        h('span', { class: `badge ${channel.service}` }, service(channel.service)),
-        later ? h('span', { class: 'tl-later' }, `+${later} later`) : null),
+        channelBadge(channel.service),
+        later ? h('span', { class: 'tl-later' }, `${later} later`) : null),
       days.map((day) => h('div', { class: `tl-cell ${day === today ? 'today' : ''}` },
-        mine.filter((post) => post.day === day).map((post) => {
+        mine.filter((post) => post.day === day).sort((a, b) => a.dueAt.localeCompare(b.dueAt)).map((post) => {
           const tone = worst.get(post.id) || 'clear'
-          const label = `${when(post.dueAt, channel.timezone)}: ${post.preview}${tone === 'clear' ? '' : ` (${tone})`}`
-          return h('button', { type: 'button', class: `tl-post ${tone}`, title: label, 'aria-label': label, onclick: () => focusPost(post.id) })
+          const label = `${when(post.dueAt, channel.timezone)}: ${post.preview}${tone === 'clear' ? ' (no problems)' : ` (${tone})`}`
+          return h('button', { type: 'button', class: `tl-post ${tone}`, title: label, 'aria-label': label, onclick: () => focusPost(post.id) }, clock(post.dueAt, channel.timezone))
         }))))
   })
-  box.replaceChildren(head, ...(lanes.length ? lanes : [h('p', { class: 'hint' }, 'No channels found.')]),
-    h('div', { class: 'tl-legend' }, h('span', { class: 'tl-post error' }), 'error', h('span', { class: 'tl-post warning' }), 'warning', h('span', { class: 'tl-post clear' }), 'no issues'))
+  fill(box, head, lanes.length ? lanes : h('p', { class: 'hint' }, 'No channels found.'),
+    h('p', { class: 'tl-legend' },
+      'Each chip is a post at the time it goes out. ',
+      h('span', { class: 'tl-key error' }, 'red'), ' has an error, ',
+      h('span', { class: 'tl-key warning' }, 'amber'), ' a warning, ',
+      h('span', { class: 'tl-key clear' }, 'grey'), ' no problems. Click one to see it.'))
 }
 
 function focusPost(postId) {
   const card = $(`post-${postId}`)
   if (!card) {
-    toast('No open issues on this post.')
+    toast('This post has no problems.')
     return
   }
   if (state.filter !== 'all') setFilter('all')
@@ -323,10 +373,10 @@ const ACTION = { edit_text: 'Edited text', reschedule: 'Rescheduled', park_idea:
 function renderActivity() {
   const { actions } = state.data
   if (!actions.length) {
-    $('activity').replaceChildren(h('li', { class: 'hint' }, 'Fixes you apply show up here, with what Buffer said.'))
+    fill($('activity'), h('li', { class: 'hint' }, 'Fixes you apply show up here, with what Buffer said.'))
     return
   }
-  $('activity').replaceChildren(...actions.map((action) => {
+  fill($('activity'), actions.map((action) => {
     const [tone, mark] = action.ok === true ? ['ok', '✓'] : action.ok === false ? ['err', '✕'] : ['warn', '?']
     return h('li', { class: `act ${tone}` },
       h('span', { class: 'act-mark', 'aria-hidden': 'true' }, mark),
@@ -340,31 +390,36 @@ function renderActivity() {
 
 const dialog = $('fix')
 const fixBody = $('fix-body')
-let current = null // { issue, review, action, text, dueLocal }
+let current = null // { issue, review, action, text, dueLocal, before }
 
 const FIXES = {
-  edit_text: { label: 'Edit text', hint: 'Change the words; everything else stays.' },
+  edit_text: { label: 'Edit text', hint: 'Change the words. Everything else stays.' },
   reschedule: { label: 'Reschedule', hint: 'Move it to a time when it will be true.' },
   park: { label: 'Park as Idea', hint: 'Keep it in Buffer as an Idea, off the queue.' },
   delete: { label: 'Delete', hint: 'Remove it from Buffer for good.' },
 }
 
+function loading(text) {
+  fill(fixBody, h('div', { class: 'loading' }, spinner(), h('p', {}, text)))
+}
+
 async function openFix(issue) {
   current = { issue }
   $('fix-title').textContent = 'Fix this post'
-  fixBody.replaceChildren(h('p', { class: 'loading' }, 'Reading the post from Buffer…'))
+  fixBody.className = 'dlg-body'
+  loading('Reading the post from Buffer…')
   if (!dialog.open) dialog.showModal()
   try {
-    current.review = await api(`/api/issues/${issue.id}/review`, { method: 'POST' })
-    const first = Object.entries(current.review.fixes).find(([, fix]) => fix.ok)?.[0]
-    // A suggested time makes reschedule the natural first choice.
-    current.action = current.review.suggestion && current.review.fixes.reschedule.ok ? 'reschedule' : first || null
-    current.text = current.review.post.text
-    current.dueLocal = current.review.suggestion?.dueLocal || current.review.post.dueLocal
+    const review = await api(`/api/issues/${issue.id}/review`, { method: 'POST' })
+    if (current?.issue !== issue) return // closed, or another fix opened meanwhile
+    current.review = review
+    current.action = review.recommended?.action || null
+    current.text = review.post.text
+    current.dueLocal = review.suggestion?.dueLocal || review.post.dueLocal
     chooseStep()
   } catch (err) {
     if (err.status === 410) await refresh()
-    fixBody.replaceChildren(h('p', { class: 'result bad' }, err.message), closeRow())
+    fill(fixBody, h('p', { class: 'result bad' }, err.message), closeRow())
   }
 }
 
@@ -372,45 +427,65 @@ function closeRow(label = 'Close') {
   return h('div', { class: 'dlg-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, label))
 }
 
-function postSummary(post) {
-  const facts = [post.channel ? `${service(post.service)} · ${post.channel}` : service(post.service), post.dueLabel || 'No time set']
-  if (post.images) facts.push(`${post.images} image${post.images === 1 ? '' : 's'}`)
+function postFacts(post) {
+  const facts = [post.channel ? `${service(post.service)} · ${post.channel}` : service(post.service), `goes out ${post.dueLabel || 'with no time set'}`]
+  if (post.images) facts.push(plural(post.images, 'image'))
   if (post.schedulingType === 'notification') facts.push('reminder post')
   return h('p', { class: 'muted small' }, facts.join(' · '))
 }
 
-function chooseStep() {
-  const { issue, review } = current
-  const options = Object.entries(FIXES).map(([key, fix]) => {
-    const offer = review.fixes[key]
-    return h('label', { class: `option ${offer.ok ? '' : 'disabled'}` },
-      h('input', { type: 'radio', name: 'fix', value: key, checked: current.action === key, disabled: !offer.ok, onchange: () => { current.action = key; chooseStep() } }),
-      h('span', { class: 'option-text' }, h('b', {}, fix.label), h('span', {}, offer.ok ? fix.hint : offer.reason)))
-  })
-
-  let form = null
-  if (current.action === 'edit_text') {
-    const area = h('textarea', { rows: 6, 'aria-label': 'Post text', oninput: (event) => { current.text = event.target.value } })
+// The part below the options. It always has the same height, so switching
+// options doesn't make the dialog jump.
+function detailFor(action) {
+  const { review } = current
+  if (action === 'edit_text') {
+    const area = h('textarea', { 'aria-label': 'Post text', oninput: (event) => { current.text = event.target.value } })
     area.value = current.text
-    form = h('div', { class: 'fix-form' }, area)
-  } else if (current.action === 'reschedule') {
+    return area
+  }
+  if (action === 'reschedule') {
     const input = h('input', { type: 'datetime-local', min: review.minLocal, value: current.dueLocal || '', required: true, oninput: (event) => { current.dueLocal = event.target.value } })
-    form = h('div', { class: 'fix-form' },
-      h('label', {}, `New time (${review.timeZone}, the channel's timezone)`, input),
+    return h('div', { class: 'fix-form' },
+      h('label', {}, `New time, in ${review.timeZone} (the channel's timezone)`, input),
       review.suggestion
-        ? h('p', { class: 'suggest' }, 'Suggested: ', h('b', {}, review.suggestion.label), ` · ${review.suggestion.why}. `,
-          h('button', { type: 'button', class: 'link', onclick: () => { current.dueLocal = review.suggestion.dueLocal; chooseStep() } }, 'Use it'))
+        ? h('p', { class: 'suggest' }, 'Suggested: ', h('b', {}, review.suggestion.label), ` (${review.suggestion.why}). `,
+          h('button', { type: 'button', class: 'link', onclick: () => { current.dueLocal = review.suggestion.dueLocal; input.value = current.dueLocal } }, 'Use it'))
         : null)
   }
+  if (action === 'park') return h('p', { class: 'explain' }, 'The post becomes an Idea in Buffer, with its words', review.post.images ? ' and images' : '', ', then leaves the queue so it won\'t go out. You can schedule it again from Ideas later.')
+  if (action === 'delete') return h('p', { class: 'explain' }, 'The post is deleted from Buffer. ', h('b', {}, "It can't be undone."))
+  return h('p', { class: 'explain' }, "Buffer doesn't allow any change to this post from here. You can dismiss the problem, or fix it in Buffer.")
+}
 
+function chooseStep() {
+  const { issue, review } = current
+  const detail = h('div', { class: 'detail' }, detailFor(current.action))
   const error = h('p', { class: 'result bad', hidden: true, role: 'alert' })
+  const options = Object.entries(FIXES).map(([key, fix]) => {
+    const offer = review.fixes[key]
+    const recommended = review.recommended?.action === key
+    return h('label', { class: `option ${offer.ok ? '' : 'disabled'}` },
+      h('input', {
+        type: 'radio', name: 'fix', value: key, checked: current.action === key, disabled: !offer.ok,
+        onchange: () => {
+          current.action = key
+          fill(detail, detailFor(key))
+          error.hidden = true
+        },
+      }),
+      h('span', { class: 'option-text' },
+        h('b', {}, fix.label, recommended ? h('span', { class: 'rec' }, 'Suggested') : null),
+        h('span', {}, offer.ok ? fix.hint : offer.reason)))
+  })
+
+  fixBody.className = 'dlg-body choose'
   fill(fixBody,
-    h('div', { class: `issue-banner ${issue.severity}` }, issue.title),
-    postSummary(review.post),
+    h('div', { class: `issue-banner ${issue.severity}` }, severityPill(issue.severity), h('span', {}, issue.title)),
+    postFacts(review.post),
     h('blockquote', { class: 'quote' }, review.post.text),
-    current.action ? null : h('p', { class: 'result bad' }, "Buffer doesn't allow any change to this post from here. You can dismiss the issue or fix it in Buffer."),
+    review.recommended?.why ? h('p', { class: 'recommend' }, h('b', {}, `We suggest: ${FIXES[review.recommended.action].label.toLowerCase()}. `), review.recommended.why) : null,
     h('fieldset', { class: 'options' }, h('legend', {}, 'What should happen?'), options),
-    form,
+    detail,
     error,
     h('div', { class: 'dlg-actions' },
       h('button', { type: 'button', class: 'link', onclick: () => dialog.close() }, 'Cancel'),
@@ -449,43 +524,40 @@ function confirmStep() {
   const kept = review.post.images || review.post.schedulingType === 'notification'
     ? 'Everything else (images, tags, the reminder setting) is sent back as it is.'
     : 'Everything else is sent back as it is.'
+  const diff = (before, after) => h('div', { class: 'diff' },
+    h('div', { class: 'before' }, h('span', { class: 'diff-label' }, 'Before'), h('p', {}, before)),
+    h('div', { class: 'after' }, h('span', { class: 'diff-label' }, 'After'), h('p', {}, after)))
   let change
   if (action === 'edit_text') {
-    change = [
-      h('div', { class: 'diff' },
-        h('div', { class: 'before' }, h('span', { class: 'diff-label' }, 'Now'), h('p', {}, review.post.text)),
-        h('div', { class: 'after' }, h('span', { class: 'diff-label' }, 'After'), h('p', {}, current.text.trim()))),
-      h('p', { class: 'muted small' }, `It still goes out ${review.post.dueLabel}. ${kept}`),
-    ]
+    change = [diff(review.post.text, current.text.trim()), h('p', { class: 'muted small' }, `It still goes out ${review.post.dueLabel}. ${kept}`)]
   } else if (action === 'reschedule') {
-    change = [
-      h('div', { class: 'diff times' },
-        h('div', { class: 'before' }, h('span', { class: 'diff-label' }, 'Now'), h('p', {}, review.post.dueLabel || 'No time set')),
-        h('div', { class: 'after' }, h('span', { class: 'diff-label' }, 'After'), h('p', {}, `${wallLabel(current.dueLocal)} (${review.timeZone})`))),
-      h('p', { class: 'muted small' }, `The text stays the same. ${kept}`),
-    ]
-  } else if (action === 'park') {
-    change = [h('p', {}, 'Buffer gets a new Idea with this text', review.post.images ? ' and its images' : '', '. Then the post is deleted from the queue, so it won\'t go out.')]
+    change = [diff(review.post.dueLabel || 'No time set', `${wallLabel(current.dueLocal)} (${review.timeZone})`), h('p', { class: 'muted small' }, `The words stay the same. ${kept}`)]
   } else {
-    change = [h('p', {}, 'This deletes the post from Buffer. ', h('b', {}, "It can't be undone."))]
+    change = [detailFor(action)]
   }
 
-  const apply = h('button', { type: 'button', class: action === 'delete' ? 'btn danger' : 'btn', onclick: () => applyStep(apply) },
+  const back = h('button', { type: 'button', class: 'link', onclick: chooseStep }, 'Back')
+  const apply = h('button', { type: 'button', class: action === 'delete' ? 'btn danger' : 'btn', onclick: () => applyStep(apply, back) },
     action === 'delete' ? 'Delete in Buffer' : 'Apply in Buffer')
-  fixBody.replaceChildren(
-    h('p', { class: 'step' }, `${FIXES[action].label}: here is exactly what will change.`),
-    ...change,
-    h('div', { class: 'dlg-actions' },
-      h('button', { type: 'button', class: 'link', onclick: chooseStep }, 'Back'),
-      apply),
+  fixBody.className = 'dlg-body'
+  fill(fixBody,
+    h('p', { class: 'step' }, `${FIXES[action].label}: this is exactly what will change in Buffer.`),
+    change,
+    h('p', { id: 'apply-status', class: 'muted small', 'aria-live': 'polite' }),
+    h('div', { class: 'dlg-actions' }, back, apply),
   )
   apply.focus()
 }
 
-async function applyStep(button) {
+async function applyStep(button, back) {
   button.disabled = true
-  button.textContent = 'Sending…'
+  back.disabled = true
+  fill(button, spinner(), 'Sending…')
+  $('apply-status').textContent = current.action === 'edit_text' || current.action === 'reschedule'
+    ? 'Saving in Buffer, then checking the post again. This takes a few seconds.'
+    : 'Saving in Buffer…'
   const { issue, review, action } = current
+  current.before = counts()
   try {
     const { result, ...data } = await api(`/api/issues/${issue.id}/fix`, {
       method: 'POST',
@@ -495,7 +567,7 @@ async function applyStep(button) {
     resultStep(result)
   } catch (err) {
     // Refused before anything was sent: say so plainly.
-    fixBody.replaceChildren(h('p', { class: 'result bad' }, err.message), h('p', { class: 'muted small' }, 'Nothing was sent to Buffer.'), closeRow())
+    fill(fixBody, h('p', { class: 'result bad' }, err.message), h('p', { class: 'muted small' }, 'Nothing was sent to Buffer.'), closeRow())
   }
 }
 
@@ -508,25 +580,39 @@ const OUTCOME = {
 
 function resultStep(result) {
   const [tone, heading] = OUTCOME[result.outcome] || OUTCOME.failed
+  const before = current?.before ?? counts()
+  const after = counts()
+  const change = (label, a, b) => `${label} ${a}${a === b ? '' : ` → ${b}`}`
   $('fix-title').textContent = heading
-  fixBody.replaceChildren(
+  fill(fixBody,
     h('p', { class: `result ${tone}` }, result.message),
-    h('p', { class: 'muted small' }, `${result.bufferCalls} Buffer call${result.bufferCalls === 1 ? '' : 's'}. It's in the activity log.`),
+    result.remaining?.length
+      ? h('div', { class: 'still' }, h('p', { class: 'small' }, h('b', {}, 'Still flagged on this post:')),
+        h('ul', {}, result.remaining.map((title) => h('li', {}, title))),
+        h('p', { class: 'muted small' }, 'Open it again to try another fix, or dismiss the problem if it’s fine.'))
+      : null,
+    result.outcome === 'done' ? h('p', { class: 'muted small' }, `${change('Errors', before.errors, after.errors)} · ${change('Warnings', before.warnings, after.warnings)}`) : null,
+    h('p', { class: 'muted small' }, `${plural(result.bufferCalls, 'Buffer call')}. It's in the activity log.`),
     closeRow('Done'),
   )
 }
 
+// Dismiss shows at once, then saves. If saving fails, the problem comes back.
 async function dismiss(issue) {
+  const previous = state.data
+  setData({ ...state.data, issues: state.data.issues.filter((other) => other.id !== issue.id) })
+  toast('Dismissed. It stays hidden when you scan again.')
   try {
-    const { result, ...data } = await api(`/api/issues/${issue.id}/dismiss`, { method: 'POST' })
+    const { result: _result, ...data } = await api(`/api/issues/${issue.id}/dismiss`, { method: 'POST' })
     setData(data)
-    toast(result.message)
   } catch (err) {
-    showError(err.message)
+    setData(previous)
+    showError(`Couldn't dismiss it: ${err.message}`)
   }
 }
 
 $('fix-close').addEventListener('click', () => dialog.close())
+dialog.addEventListener('close', () => { current = null })
 
 /* ------------------------------------------------------------ the page */
 
@@ -569,13 +655,13 @@ $('scan').addEventListener('click', async () => {
   const button = $('scan')
   showError('')
   button.disabled = true
-  button.textContent = 'Scanning…'
+  fill(button, spinner(), 'Scanning…')
   $('scan-meta').textContent = 'Reading your queue and opening every link. This takes a few seconds.'
   try {
     const { scanned, ...data } = await api('/api/scan', { method: 'POST' })
     state.windowStart = null
     setData(data)
-    toast(`Scanned ${scanned.postsSeen} post${scanned.postsSeen === 1 ? '' : 's'} for ${scanned.bufferCalls} Buffer call${scanned.bufferCalls === 1 ? '' : 's'}.`)
+    toast(`Scanned ${plural(scanned.postsSeen, 'post')} for ${plural(scanned.bufferCalls, 'Buffer call')}.`)
   } catch (err) {
     showError(err.message)
     renderScanMeta()
