@@ -204,3 +204,14 @@ test('JSON-LD: real Luma and Eventbrite pages each yield their event', async () 
     assert.equal(events[0].startDate, startDate, file)
   }
 })
+
+test('JSON-LD: Shopify ProductGroups keep their variants, and a microdata-only page yields none', async () => {
+  const fixture = (file) => readFile(new URL(`./fixtures/${file}`, import.meta.url), 'utf8')
+  const group = (html) => extractJsonLd(html).find((node) => node['@type'] === 'ProductGroup')
+  const stock = (html) => group(html).hasVariant.map((variant) => variant.offers.availability.split('/').pop())
+
+  assert.deepEqual(stock(await fixture('shopify-calma-blush.html')), ['OutOfStock', 'OutOfStock', 'OutOfStock', 'OutOfStock'])
+  assert.deepEqual(stock(await fixture('shopify-calma-cashmere.html')), ['InStock', 'OutOfStock', 'OutOfStock'])
+  // Older themes use microdata instead; extractJsonLd must not invent a node.
+  assert.deepEqual(extractJsonLd(await fixture('shopify-mollyjogger.html')), [])
+})

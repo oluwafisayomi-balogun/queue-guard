@@ -9,4 +9,8 @@ Real public pages saved as they were on the date below, so the checks are tested
 | `eventbrite-upcoming.html` | https://www.eventbrite.com/e/finest-worship-2026-tickets-1997146634345 | Nov 3, 2026 | Eventbrite `Event` in a top-level JSON-LD array, `AggregateOffer`, bare `"InStock"` without the schema.org prefix |
 | `eventbrite-past-business.html` | https://www.eventbrite.com/e/great-grace-conference-africa-2026-online-tickets-1983364023184 | Nov 3, 2026 | `BusinessEvent` (any type ending in `Event`), already over (Mar 18–22, 2026), no offers |
 
-Shopify product pages are still to come; Shopify answered our download with `429`.
+| `shopify-calma-blush.html` | https://calmabybejhay.com/products/blush-softwear-set?variant=44941765902471 | Nov 3, 2026 | Shopify `ProductGroup`: **every** variant (S–XL) `OutOfStock`. NGN prices |
+| `shopify-calma-cashmere.html` | https://calmabybejhay.com/products/cashmere-serenity-set?variant=44942036566151 | Nov 3, 2026 | `ProductGroup` with mixed stock: the linked variant (M) is `InStock`, L and XL are `OutOfStock`. The check must read the variant in the URL |
+| `shopify-mollyjogger.html` | https://www.mollyjogger.com/products/bear-son-lock-back-scrimshaw-kit | Nov 3, 2026 | Older Shopify theme: **no JSON-LD**, only microdata (`itemprop="availability"`, `InStock`) and `og:price:amount` |
+
+All pages were downloaded with Queue Guard's own `User-Agent`. Shopify answered `429` to curl posing as Chrome.
