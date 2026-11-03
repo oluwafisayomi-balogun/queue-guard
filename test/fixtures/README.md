@@ -12,5 +12,8 @@ Real public pages saved as they were on the date below, so the checks are tested
 | `shopify-calma-blush.html` | https://calmabybejhay.com/products/blush-softwear-set?variant=44941765902471 | Nov 3, 2026 | Shopify `ProductGroup`: **every** variant (S–XL) `OutOfStock`. NGN prices |
 | `shopify-calma-cashmere.html` | https://calmabybejhay.com/products/cashmere-serenity-set?variant=44942036566151 | Nov 3, 2026 | `ProductGroup` with mixed stock: the linked variant (M) is `InStock`, L and XL are `OutOfStock`. The check must read the variant in the URL |
 | `shopify-mollyjogger.html` | https://www.mollyjogger.com/products/bear-son-lock-back-scrimshaw-kit | Nov 3, 2026 | Older Shopify theme: **no JSON-LD**, only microdata (`itemprop="availability"`, `InStock`) and `og:price:amount` |
+| `luma-moved.html` | https://luma.com/7p5fg8hm (our own test event) | Nov 3, 2026 | A Luma event whose date was edited after publishing. Still `EventScheduled`, and the old date is gone: a moved Luma event looks like a new one, so only the date in the post can reveal the move. Organizer name and Luma user id replaced with `Test Organizer` |
+
+A cancelled Luma event (https://luma.com/hwrvlxag, our own) answers **404**: Luma removes the page instead of marking it `EventCancelled`. There's no fixture for it; the test server covers 404s.
 
 All pages were downloaded with Queue Guard's own `User-Agent`. Shopify answered `429` to curl posing as Chrome.

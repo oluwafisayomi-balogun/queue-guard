@@ -10,7 +10,7 @@ if (TEST_DB && !local) throw new Error('TEST_DATABASE_URL must point at localhos
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB
 const skipDb = !TEST_DB && 'set TEST_DATABASE_URL to run the Postgres tests'
 
-const { DEFAULT_POLICY, extractJsonLd, fetchPage, fetchPageUncached, isBlockedAddress } = await import('../lib/fetchPage.js')
+const { DEFAULT_POLICY, extractJsonLd, extractMicrodataProduct, extractProductData, fetchPage, fetchPageUncached, isBlockedAddress } = await import('../lib/fetchPage.js')
 const { closeDb, query } = await import('../lib/db.js')
 
 /* ------------------------------------------------------- the SSRF guard */
@@ -214,4 +214,40 @@ test('JSON-LD: Shopify ProductGroups keep their variants, and a microdata-only p
   assert.deepEqual(stock(await fixture('shopify-calma-cashmere.html')), ['InStock', 'OutOfStock', 'OutOfStock'])
   // Older themes use microdata instead; extractJsonLd must not invent a node.
   assert.deepEqual(extractJsonLd(await fixture('shopify-mollyjogger.html')), [])
+})
+
+/* -------------------------------------------------------------- microdata */
+
+test('microdata: an older Shopify theme yields its product, stock and price', async () => {
+  const html = await readFile(new URL('./fixtures/shopify-mollyjogger.html', import.meta.url), 'utf8')
+  assert.deepEqual(extractProductData(html), [{
+    '@type': 'Product',
+    name: 'Bear & Son Knife + Scrimshaw Kit',
+    offers: { '@type': 'Offer', availability: 'http://schema.org/InStock', price: '94.00', priceCurrency: 'USD' },
+    source: 'microdata',
+  }])
+})
+
+test('microdata: attribute order does not matter, and content= works like href=', () => {
+  const html = '<meta content="https://schema.org/OutOfStock" itemprop="availability">'
+  assert.equal(extractMicrodataProduct(html).offers.availability, 'https://schema.org/OutOfStock')
+})
+
+test('microdata: several availability tags (a product grid) are ambiguous, so nothing is read', () => {
+  const html = '<link itemprop="availability" href="http://schema.org/InStock"><link itemprop="availability" href="http://schema.org/OutOfStock">'
+  assert.equal(extractMicrodataProduct(html), null)
+})
+
+test('microdata is ignored when the JSON-LD already has a product', async () => {
+  const html = await readFile(new URL('./fixtures/shopify-calma-blush.html', import.meta.url), 'utf8')
+  assert.ok(extractProductData(html).every((node) => node.source !== 'microdata'))
+})
+
+test('JSON-LD: a moved Luma event carries no sign that it moved', async () => {
+  const html = await readFile(new URL('./fixtures/luma-moved.html', import.meta.url), 'utf8')
+  const [event] = extractJsonLd(html).filter((node) => node['@type'] === 'Event')
+  // Only the date in the post can reveal the move (event_date_mismatch).
+  assert.equal(event.eventStatus, 'https://schema.org/EventScheduled')
+  assert.equal(event.startDate, '2026-12-05T20:00:00.000+01:00')
+  assert.equal(event.previousStartDate, undefined)
 })
