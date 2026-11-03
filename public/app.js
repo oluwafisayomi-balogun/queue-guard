@@ -172,8 +172,8 @@ function renderSummary() {
 function renderScanMeta() {
   const { scan } = state.data || {}
   $('scan-meta').textContent = scan
-    ? `Last scan ${ago(scan.finishedAt)} · ${plural(scan.bufferCalls, 'Buffer call')}${scan.truncated ? ' · first 300 posts only' : ''}`
-    : 'Not scanned yet. A scan costs 1 Buffer call.'
+    ? `Last scan ${ago(scan.finishedAt)}${scan.truncated ? ' · first 300 posts only' : ''}`
+    : 'Not scanned yet'
 }
 
 // Issues grouped by post. Errors first; within each, channel problems first
@@ -271,13 +271,15 @@ function uncheckedCard(unchecked) {
 
 /* --------------------------------------------------------------- timeline */
 
-// The week ahead, one lane per channel: when each post goes out, and which
-// ones have problems. A chip per post, coloured by its worst problem.
+// One week, Sunday to Saturday, one lane per channel: when each post goes
+// out, and which ones have problems. A chip per post, coloured by its worst
+// problem.
 const DAY = 86_400_000
 const WINDOW_DAYS = 7
 
 const todayKey = () => dayKey(new Date())
 const addDays = (key, n) => new Date(Date.parse(`${key}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10)
+const sundayOf = (key) => addDays(key, -new Date(`${key}T00:00:00Z`).getUTCDay())
 
 function renderTimeline() {
   const { posts, channels, issues, scan } = state.data
@@ -292,15 +294,16 @@ function renderTimeline() {
 
   const live = posts.filter((post) => post.dueAt && post.status !== 'error')
   const keyed = live.map((post) => ({ ...post, day: dayKey(post.dueAt, channelOf(post.channelId)?.timezone) }))
-  // The window opens on today. If this week is empty but posts come later,
-  // jump to the first of them, and say so.
+  // Opens on this week. If nothing goes out in the rest of it but posts come
+  // later, open on the week of the next one, and say so.
   if (!state.windowStart) {
-    state.windowStart = todayKey()
+    const today = todayKey()
+    state.windowStart = sundayOf(today)
     state.windowNote = null
-    const first = keyed.map((post) => post.day).filter((day) => day >= state.windowStart).sort()[0]
-    if (first && first >= addDays(state.windowStart, WINDOW_DAYS)) {
-      state.windowStart = first
-      state.windowNote = `Nothing goes out this week. Your next post is on ${wallLabel(first)}.`
+    const next = keyed.map((post) => post.day).filter((day) => day >= today).sort()[0]
+    if (next && next >= addDays(state.windowStart, WINDOW_DAYS)) {
+      state.windowStart = sundayOf(next)
+      state.windowNote = `Nothing goes out this week. Your next post is on ${wallLabel(next)}.`
     }
   }
   note.textContent = state.windowNote || ''
@@ -341,10 +344,8 @@ function renderTimeline() {
   })
   fill(box, head, lanes.length ? lanes : h('p', { class: 'hint' }, 'No channels found.'),
     h('p', { class: 'tl-legend' },
-      'Each chip is a post at the time it goes out. ',
-      h('span', { class: 'tl-key error' }, 'red'), ' has an error, ',
-      h('span', { class: 'tl-key warning' }, 'amber'), ' a warning, ',
-      h('span', { class: 'tl-key clear' }, 'grey'), ' no problems. Click one to see it.'))
+      h('span', { class: 'tl-key error' }, 'Error'), h('span', { class: 'tl-key warning' }, 'Warning'), h('span', { class: 'tl-key clear' }, 'No problems'),
+      h('span', {}, 'Click a time to see that post')))
 }
 
 function focusPost(postId) {
@@ -592,7 +593,7 @@ function resultStep(result) {
         h('p', { class: 'muted small' }, 'Open it again to try another fix, or dismiss the problem if it’s fine.'))
       : null,
     result.outcome === 'done' ? h('p', { class: 'muted small' }, `${change('Errors', before.errors, after.errors)} · ${change('Warnings', before.warnings, after.warnings)}`) : null,
-    h('p', { class: 'muted small' }, `${plural(result.bufferCalls, 'Buffer call')}. It's in the activity log.`),
+    h('p', { class: 'muted small' }, "It's in the activity log."),
     closeRow('Done'),
   )
 }
@@ -615,6 +616,31 @@ $('fix-close').addEventListener('click', () => dialog.close())
 dialog.addEventListener('close', () => { current = null })
 
 /* ------------------------------------------------------------ the page */
+
+// Light or dark: the device decides until the person picks. The choice is a
+// convenience kept in this browser only; if storage is blocked, it simply
+// isn't remembered.
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+const currentTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light')
+
+function showThemeButton() {
+  const dark = currentTheme() === 'dark'
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
+  $('theme').setAttribute('aria-label', label)
+  $('theme').title = label
+  // SVG elements have no .hidden property (only HTML ones do), so set the attribute.
+  $('theme-sun').toggleAttribute('hidden', !dark)
+  $('theme-moon').toggleAttribute('hidden', dark)
+}
+
+$('theme').addEventListener('click', () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark'
+  document.documentElement.dataset.theme = next
+  try { localStorage.setItem('theme', next) } catch {}
+  showThemeButton()
+})
+darkQuery.addEventListener('change', showThemeButton)
+showThemeButton()
 
 let toastTimer
 function toast(message) {
@@ -656,12 +682,11 @@ $('scan').addEventListener('click', async () => {
   showError('')
   button.disabled = true
   fill(button, spinner(), 'Scanning…')
-  $('scan-meta').textContent = 'Reading your queue and opening every link. This takes a few seconds.'
   try {
     const { scanned, ...data } = await api('/api/scan', { method: 'POST' })
     state.windowStart = null
     setData(data)
-    toast(`Scanned ${plural(scanned.postsSeen, 'post')} for ${plural(scanned.bufferCalls, 'Buffer call')}.`)
+    toast(`Scanned ${plural(scanned.postsSeen, 'post')}`)
   } catch (err) {
     showError(err.message)
     renderScanMeta()

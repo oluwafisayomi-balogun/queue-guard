@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS scans (
 CREATE INDEX IF NOT EXISTS scans_user_started ON scans (user_id, started_at DESC);
 -- What the scan saw, so the dashboard and timeline load without a Buffer
 -- call: channels, and per post its id, channel, status, dueAt and a
--- 140-character preview (never the full text), plus the links it couldn't
+-- 300-character preview (the full text only when it's that short), plus the links it couldn't
 -- check. A fix updates the latest one in place.
 ALTER TABLE scans ADD COLUMN IF NOT EXISTS snapshot jsonb;
 

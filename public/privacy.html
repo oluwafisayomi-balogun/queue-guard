@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Queue Guard privacy</title>
-    <link rel="stylesheet" href="/styles.css?v=8" />
+    <link rel="stylesheet" href="/styles.css?v=9" />
   </head>
   <body>
     <div class="shell">
@@ -12,7 +12,7 @@
       <section class="connect card">
         <p>Queue Guard uses Buffer OAuth to read your scheduled posts and, only when you choose a fix and confirm it, to edit, reschedule, delete or save a post as an Idea.</p>
         <p>Your Buffer access tokens are encrypted (AES-256-GCM) and stored in our database. They never reach your browser: the session cookie holds only an internal user id.</p>
-        <p>We keep your Buffer account id, name, email and organization list; for each scan, your channels and a 140-character preview of each queued post with its time; the issues found (with the evidence, such as the linked page's stock status); and a log of the fixes you applied. Full post text is read from Buffer when you open a fix and is not stored. Linked pages are cached for an hour, shared by all users.</p>
+        <p>We keep your Buffer account id, name, email and organization list; for each scan, your channels and the first 300 characters of each queued post with its time; the issues found (with the evidence, such as the linked page's stock status); and a log of the fixes you applied. Full post text is read from Buffer when you open a fix and is not stored. Linked pages are cached for an hour, shared by all users.</p>
         <p>Disconnecting deletes all of it. We do not use analytics or sell personal data.</p>
         <a class="link" href="/">Back to Queue Guard</a>
       </section>

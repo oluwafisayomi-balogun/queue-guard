@@ -455,8 +455,8 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .tl-post.error { background: var(--err-bg); color: var(--err); box-shadow: none; }
 .tl-post.warning { background: var(--warn-bg); color: var(--warn); box-shadow: none; }
 .tl-post:hover { background: var(--line); }
-.tl-legend { margin-top: 8px; font-size: 0.75rem; color: var(--muted); }
-.tl-key { padding: 0 4px; border-radius: 4px; }
+.tl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.75rem; color: var(--muted); }
+.tl-key { padding: 0 6px; border-radius: 6px; line-height: 1.6; }
 .tl-key.error { background: var(--err-bg); color: var(--err); }
 .tl-key.warning { background: var(--warn-bg); color: var(--warn); }
 .tl-key.clear { background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
