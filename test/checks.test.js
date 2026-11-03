@@ -156,6 +156,13 @@ test('prices: discounts and thresholds are not the product price', () => {
   assert.deepEqual(pricesIn('25% off everything'), [])
 })
 
+test('a failed post says why, with Buffer\'s help link', () => {
+  const failed = post('Hello', '2026-12-01T10:00:00Z', { status: 'error', error: { message: 'The access token expired', supportUrl: 'https://support.buffer.com/x' } })
+  const [found] = runChecks({ posts: [failed], channels: [], pages: new Map() })
+  assert.equal(found.kind, 'post_failed')
+  assert.deepEqual(found.evidence, { reason: 'The access token expired', supportUrl: 'https://support.buffer.com/x' })
+})
+
 test('duplicates: only in the same channel, and a shared link alone is not enough', () => {
   const link = 'https://shop.example.com/hoodie'
   const a = { id: 'a', channelId: 'c1', text: `Cosy season sorted. Our hoodie comes in four colours. ${link}`, dueAt: '2026-12-04T11:00:00Z' }
