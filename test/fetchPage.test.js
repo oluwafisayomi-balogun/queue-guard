@@ -188,3 +188,19 @@ test('JSON-LD: every demo product page yields a node', async () => {
   const html = await readFile(new URL('../public/demo/shop/midnight-runner.html', import.meta.url), 'utf8')
   assert.equal(extractJsonLd(html)[0]['@type'], 'Product')
 })
+
+test('JSON-LD: real Luma and Eventbrite pages each yield their event', async () => {
+  const expected = {
+    'luma-past-online.html': ['Event', '2026-06-05T19:30:00.000+01:00'],
+    'luma-upcoming.html': ['Event', '2026-11-07T06:00:00.000+01:00'],
+    'eventbrite-upcoming.html': ['Event', '2026-11-20T22:00:00+01:00'],
+    'eventbrite-past-business.html': ['BusinessEvent', '2026-03-18T15:00:00+01:00'],
+  }
+  for (const [file, [type, startDate]] of Object.entries(expected)) {
+    const html = await readFile(new URL(`./fixtures/${file}`, import.meta.url), 'utf8')
+    const events = extractJsonLd(html).filter((node) => String(node['@type']).endsWith('Event'))
+    assert.equal(events.length, 1, file)
+    assert.equal(events[0]['@type'], type, file)
+    assert.equal(events[0].startDate, startDate, file)
+  }
+})
