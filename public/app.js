@@ -158,13 +158,11 @@ function render() {
 function renderSummary() {
   const { scan } = state.data
   const { errors, warnings } = counts()
-  const unchecked = scan?.unchecked?.length || 0
   const tile = (label, value, tone, note) => h('div', { class: `tile ${tone || ''}` }, h('dt', {}, label), h('dd', {}, String(value)), note ? h('span', { class: 'tile-note' }, note) : null)
   fill($('summary'),
     tile('Errors', scan ? errors : '–', scan && errors ? 'err' : '', 'wrong when they go out'),
     tile('Warnings', scan ? warnings : '–', scan && warnings ? 'warn' : '', 'worth a look'),
     tile('Posts checked', scan?.postsSeen ?? '–'),
-    tile('Links opened', scan?.linksChecked ?? '–', null, unchecked ? `${unchecked} couldn't be checked` : null),
   )
   renderScanMeta()
 }
