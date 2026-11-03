@@ -25,7 +25,7 @@ const fill = (element, ...children) => element.replaceChildren(...children.flat(
 
 const spinner = () => h('span', { class: 'spinner', 'aria-hidden': 'true' })
 
-const state = { session: null, data: null, filter: 'all', windowStart: null, windowNote: null }
+const state = { session: null, data: null, filter: 'all', windowStart: null }
 
 /* ------------------------------------------------------------------ api */
 
@@ -226,7 +226,7 @@ function issueRow(issue, { fixable }) {
 }
 
 function channelBadge(serviceName) {
-  return h('span', { class: `badge ${serviceName || ''}` }, service(serviceName))
+  return h('span', { class: 'network' }, service(serviceName))
 }
 
 function postCard(post, postId, issues) {
@@ -234,6 +234,7 @@ function postCard(post, postId, issues) {
   const card = h('article', { class: 'post fixable', id: `post-${postId}` },
     h('header', { class: 'post-head' },
       channelBadge(channel?.service || post?.service),
+      channel?.name ? h('span', { class: 'sep', 'aria-hidden': 'true' }, '·') : null,
       h('span', { class: 'post-channel' }, channel?.name || ''),
       h('span', { class: 'post-when' }, post
         ? post.status === 'error' ? `Failed · was due ${when(post.dueAt, channel?.timezone)}` : `Goes out ${when(post.dueAt, channel?.timezone)} · ${until(post.dueAt)}`
@@ -255,6 +256,7 @@ function channelCard(issues) {
   return h('article', { class: 'post channel-issue' },
     h('header', { class: 'post-head' },
       channelBadge(channel?.service),
+      h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'),
       h('span', { class: 'post-channel' }, channel?.name || 'Channel'),
       h('span', { class: 'post-when' }, 'The whole channel · fix it in Buffer')),
     h('ul', { class: 'issue-list' }, issues.map((issue) => issueRow(issue, { fixable: false }))),
@@ -284,30 +286,22 @@ const sundayOf = (key) => addDays(key, -new Date(`${key}T00:00:00Z`).getUTCDay()
 function renderTimeline() {
   const { posts, channels, issues, scan } = state.data
   const box = $('timeline')
-  const note = $('timeline-note')
   if (!scan) {
     fill(box, h('p', { class: 'hint' }, 'After a scan, this shows the week ahead: when each post goes out, one row per channel.'))
     $('range').textContent = ''
-    note.hidden = true
     return
   }
 
   const live = posts.filter((post) => post.dueAt && post.status !== 'error')
   const keyed = live.map((post) => ({ ...post, day: dayKey(post.dueAt, channelOf(post.channelId)?.timezone) }))
   // Opens on this week. If nothing goes out in the rest of it but posts come
-  // later, open on the week of the next one, and say so.
+  // later, open on the week of the next one.
   if (!state.windowStart) {
     const today = todayKey()
     state.windowStart = sundayOf(today)
-    state.windowNote = null
     const next = keyed.map((post) => post.day).filter((day) => day >= today).sort()[0]
-    if (next && next >= addDays(state.windowStart, WINDOW_DAYS)) {
-      state.windowStart = sundayOf(next)
-      state.windowNote = `Nothing goes out this week. Your next post is on ${wallLabel(next)}.`
-    }
+    if (next && next >= addDays(state.windowStart, WINDOW_DAYS)) state.windowStart = sundayOf(next)
   }
-  note.textContent = state.windowNote || ''
-  note.hidden = !state.windowNote
 
   const start = state.windowStart
   const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(start, i))
@@ -330,11 +324,8 @@ function renderTimeline() {
 
   const lanes = channels.map((channel) => {
     const mine = keyed.filter((post) => post.channelId === channel.id)
-    const later = mine.filter((post) => post.day > last).length
     return h('div', { class: 'tl-row' },
-      h('div', { class: 'tl-lane-name', title: channel.name },
-        channelBadge(channel.service),
-        later ? h('span', { class: 'tl-later' }, `${later} later`) : null),
+      h('div', { class: 'tl-lane-name', title: channel.name }, service(channel.service)),
       days.map((day) => h('div', { class: `tl-cell ${day === today ? 'today' : ''}` },
         mine.filter((post) => post.day === day).sort((a, b) => a.dueAt.localeCompare(b.dueAt)).map((post) => {
           const tone = worst.get(post.id) || 'clear'
@@ -342,10 +333,7 @@ function renderTimeline() {
           return h('button', { type: 'button', class: `tl-post ${tone}`, title: label, 'aria-label': label, onclick: () => focusPost(post.id) }, clock(post.dueAt, channel.timezone))
         }))))
   })
-  fill(box, head, lanes.length ? lanes : h('p', { class: 'hint' }, 'No channels found.'),
-    h('p', { class: 'tl-legend' },
-      h('span', { class: 'tl-key error' }, 'Error'), h('span', { class: 'tl-key warning' }, 'Warning'), h('span', { class: 'tl-key clear' }, 'No problems'),
-      h('span', {}, 'Click a time to see that post')))
+  fill(box, head, lanes.length ? lanes : h('p', { class: 'hint' }, 'No channels found.'))
 }
 
 function focusPost(postId) {
@@ -363,7 +351,6 @@ function focusPost(postId) {
 
 function shiftWindow(days) {
   state.windowStart = addDays(state.windowStart || todayKey(), days)
-  state.windowNote = null
   renderTimeline()
 }
 
@@ -430,8 +417,6 @@ function closeRow(label = 'Close') {
 
 function postFacts(post) {
   const facts = [post.channel ? `${service(post.service)} · ${post.channel}` : service(post.service), `goes out ${post.dueLabel || 'with no time set'}`]
-  if (post.images) facts.push(plural(post.images, 'image'))
-  if (post.schedulingType === 'notification') facts.push('reminder post')
   return h('p', { class: 'muted small' }, facts.join(' · '))
 }
 
@@ -484,7 +469,6 @@ function chooseStep() {
     h('div', { class: `issue-banner ${issue.severity}` }, severityPill(issue.severity), h('span', {}, issue.title)),
     postFacts(review.post),
     h('blockquote', { class: 'quote' }, review.post.text),
-    review.recommended?.why ? h('p', { class: 'recommend' }, h('b', {}, `We suggest: ${FIXES[review.recommended.action].label.toLowerCase()}. `), review.recommended.why) : null,
     h('fieldset', { class: 'options' }, h('legend', {}, 'What should happen?'), options),
     detail,
     error,
