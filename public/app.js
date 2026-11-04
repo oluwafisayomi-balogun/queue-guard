@@ -231,12 +231,12 @@ function issueActions(issue, fixable) {
       h('button', { type: 'button', class: 'link small', onclick: confirming }, 'Dismiss'))
   }
   const confirming = () => {
-    const cancel = h('button', { type: 'button', class: 'link small', onclick: normal }, 'Cancel')
+    const keep = h('button', { type: 'button', class: 'link small', onclick: normal }, 'Keep it')
     fill(box,
       h('span', { class: 'confirm-text' }, 'Hide this for good?'),
-      h('button', { type: 'button', class: 'btn small quiet', onclick: () => dismiss(issue) }, 'Hide'),
-      cancel)
-    cancel.focus()
+      h('button', { type: 'button', class: 'btn small quiet', onclick: () => dismiss(issue) }, 'Yes, hide'),
+      keep)
+    keep.focus()
   }
   normal()
   return box
