@@ -220,27 +220,33 @@ function issueRow(issue, { fixable }) {
   )
 }
 
-// Fix and Dismiss. Dismiss is for good, so it asks first: one stray click
-// mustn't hide a real problem.
+// Fix and Dismiss. Dismiss is for good, so it asks first (askDismiss).
 function issueActions(issue, fixable) {
-  const box = h('div', { class: 'issue-actions' })
-  const normal = () => {
-    fill(box,
-      // Quiet: the one filled button on the page is Scan queue.
-      fixable ? h('button', { type: 'button', class: 'btn small quiet', onclick: () => openFix(issue) }, 'Fix') : null,
-      h('button', { type: 'button', class: 'link small', onclick: confirming }, 'Dismiss'))
-  }
-  const confirming = () => {
-    const keep = h('button', { type: 'button', class: 'link small', onclick: normal }, 'Keep it')
-    fill(box,
-      h('span', { class: 'confirm-text' }, 'Hide this for good?'),
-      h('button', { type: 'button', class: 'btn small quiet', onclick: () => dismiss(issue) }, 'Yes, hide'),
-      keep)
-    keep.focus()
-  }
-  normal()
-  return box
+  return h('div', { class: 'issue-actions' },
+    // Quiet: the one filled button on the page is Scan queue.
+    fixable ? h('button', { type: 'button', class: 'btn small quiet', onclick: () => openFix(issue) }, 'Fix') : null,
+    h('button', { type: 'button', class: 'link small', onclick: () => askDismiss(issue) }, 'Dismiss'))
 }
+
+// A small box over the page: one stray click mustn't hide a real problem.
+// "Keep it" has the focus, so a stray Enter keeps it too.
+const confirmBox = $('confirm')
+let pendingDismiss = null
+
+function askDismiss(issue) {
+  pendingDismiss = issue
+  $('confirm-issue').textContent = issue.title
+  confirmBox.showModal()
+  $('confirm-keep').focus()
+}
+
+$('confirm-keep').addEventListener('click', () => confirmBox.close())
+$('confirm-hide').addEventListener('click', () => {
+  const issue = pendingDismiss
+  confirmBox.close()
+  if (issue) dismiss(issue)
+})
+confirmBox.addEventListener('close', () => { pendingDismiss = null })
 
 function channelBadge(serviceName) {
   return h('span', { class: 'network' }, service(serviceName))

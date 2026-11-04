@@ -13,7 +13,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=15" />
+    <link rel="stylesheet" href="/styles.css?v=16" />
   </head>
   <body>
     <div class="shell">
@@ -101,6 +101,18 @@
       </div>
     </dialog>
 
-    <script src="/app.js?v=11" type="module"></script>
+    <dialog id="confirm" class="confirm" aria-labelledby="confirm-title">
+      <div class="confirm-body">
+        <h2 id="confirm-title">Hide this problem for good?</h2>
+        <p id="confirm-issue" class="confirm-issue"></p>
+        <p class="muted small">It won't come back, even after a new scan.</p>
+        <div class="dlg-actions">
+          <button id="confirm-keep" class="link" type="button">Keep it</button>
+          <button id="confirm-hide" class="btn" type="button">Yes, hide</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script src="/app.js?v=12" type="module"></script>
   </body>
 </html>

@@ -412,7 +412,6 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .evidence { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; margin-top: 2px; }
 .evidence a { color: inherit; }
 .issue-actions { display: flex; align-items: center; gap: 12px; }
-.confirm-text { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
 
 @media (max-width: 520px) {
   .issue { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -487,6 +486,11 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop { background: rgba(20, 28, 40, 0.55); }
+
+/* The dismiss check: a small box, much smaller than the fix window. */
+dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
+.confirm-body { display: grid; gap: 8px; padding: 20px; }
+.confirm-issue { font-weight: 500; overflow-wrap: anywhere; }
 
 .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
