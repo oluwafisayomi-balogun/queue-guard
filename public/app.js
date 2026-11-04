@@ -111,7 +111,7 @@ function safeLink(url, label) {
 function evidenceLine(issue) {
   const e = issue.evidence || {}
   const parts = []
-  if (e.url) parts.push(h('span', {}, 'We opened ', safeLink(e.url), e.checkedAt ? ` ${ago(e.checkedAt)}` : ''))
+  if (e.url) parts.push(h('span', {}, 'We opened ', safeLink(e.url)))
   if (issue.kind === 'product_price_changed' && e.postPrice) parts.push(`post says ${e.postPrice}, shop says ${e.pagePrice} ${e.currency || ''}`.trim())
   if (e.startDate && issue.kind.startsWith('event_')) parts.push(`event starts ${when(e.startDate, zoneOf(issue.channel_id))}`)
   if (issue.kind === 'post_failed' && e.message) parts.push(`Buffer says: ${e.message}`)
