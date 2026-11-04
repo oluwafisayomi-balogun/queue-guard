@@ -343,6 +343,9 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
   gap: 12px;
   padding: 0 16px 12px;
   border-bottom: 1px solid var(--line);
+  /* One height for every header, whatever its buttons, so the lines under
+     neighbouring headers meet. 41px = the tallest (Timeline's ‹ › buttons). */
+  min-height: 41px;
 }
 
 .scroll { overflow-y: auto; min-height: 0; padding: 12px 16px 16px; }
