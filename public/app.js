@@ -342,12 +342,14 @@ function renderTimeline() {
 }
 
 function focusPost(postId) {
+  // Clear the filter first: a filter hides cards, and looking for the card
+  // before clearing it said "no problems" about a post that had one.
+  if (state.filter !== 'all' && state.data.issues.some((issue) => issue.post_id === postId)) setFilter('all')
   const card = $(`post-${postId}`)
   if (!card) {
     toast('This post has no problems.')
     return
   }
-  if (state.filter !== 'all') setFilter('all')
   setTab('issues')
   card.classList.remove('flash')
   card.scrollIntoView({ behavior: 'smooth', block: 'center' })
