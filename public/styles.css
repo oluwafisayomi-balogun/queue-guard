@@ -427,7 +427,8 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
     gap: 4px;
     padding: 4px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    /* Inner corner (8px, same as the chips) + the 4px padding, so the two curves run parallel. */
+    border-radius: calc(var(--radius-sm) + 4px);
     background: var(--card);
   }
   .tabs button {
