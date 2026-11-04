@@ -378,8 +378,8 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .post.fixable { cursor: pointer; }
 .post.fixable:hover { border-color: var(--muted); }
 /* Found from the timeline: a brief surface step, not a glow. */
-.post.flash { animation: flash 1.6s var(--ease); }
-@keyframes flash { 0%, 50% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+.post.flash { animation: flash 2.4s var(--ease); }
+@keyframes flash { 0%, 65% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
 
 .channel-issue { background: var(--sunk); }
 

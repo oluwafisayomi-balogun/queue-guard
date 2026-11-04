@@ -366,10 +366,24 @@ function focusPost(postId) {
     return
   }
   if (state.filter !== 'all') setFilter('all')
-  card.scrollIntoView({ behavior: 'smooth', block: 'center' })
   card.classList.remove('flash')
-  void card.offsetWidth // restart the animation
-  card.classList.add('flash')
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  // Highlight once the scroll has finished, so the whole highlight is seen
+  // even when the card was far away. "Finished" = the card hasn't moved for
+  // a few frames (works for the panel's scroll and the page's, in every
+  // browser), with a 1.5s cap in case something keeps it moving.
+  let last = null
+  let still = 0
+  const started = performance.now()
+  const settle = () => {
+    const top = card.getBoundingClientRect().top
+    still = top === last ? still + 1 : 0
+    last = top
+    if (still < 4 && performance.now() - started < 1500) return requestAnimationFrame(settle)
+    void card.offsetWidth // restart the animation if it was mid-way
+    card.classList.add('flash')
+  }
+  requestAnimationFrame(settle)
 }
 
 function shiftWindow(days) {
