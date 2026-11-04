@@ -107,24 +107,6 @@ function safeLink(url, label) {
   }
 }
 
-// One plain sentence per problem: why it matters to the people who'll see it.
-const WHY = {
-  link_broken: 'Anyone who taps the link lands on an error page.',
-  link_soft404: 'The link no longer goes where the post says: it lands on the home page.',
-  product_unavailable: "The post sells something buyers can't get.",
-  product_backorder: 'Buyers will wait longer than the post suggests.',
-  product_price_changed: "The price in the post doesn't match the shop.",
-  event_cancelled: "The post promotes an event that won't happen.",
-  event_changed: "The event's plans changed after the post was written.",
-  event_already_started: 'The post invites people to something that has already started.',
-  event_date_mismatch: 'The post names a different day from the event page.',
-  stale_time_phrase: 'The post mentions a day that will already be over.',
-  duplicate_post: 'Two posts on this channel say nearly the same thing.',
-  post_failed: "Buffer tried to publish this and couldn't.",
-  channel_paused: 'Nothing on this channel goes out until you resume the queue in Buffer.',
-  channel_disconnected: 'Buffer has lost access to this account. Reconnect it in Buffer.',
-}
-
 // What we looked at to find the problem.
 function evidenceLine(issue) {
   const e = issue.evidence || {}
@@ -215,7 +197,6 @@ function issueRow(issue, { fixable }) {
     severityPill(issue.severity),
     h('div', { class: 'issue-main' },
       h('p', { class: 'issue-title' }, issue.title),
-      WHY[issue.kind] ? h('p', { class: 'issue-why' }, WHY[issue.kind]) : null,
       evidenceLine(issue)),
     issueActions(issue, fixable),
   )

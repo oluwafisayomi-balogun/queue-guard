@@ -441,7 +441,6 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .issue + .issue { margin-top: 8px; border-top: 1px solid var(--line); }
 .issue .pill { justify-self: start; margin-top: 2px; }
 .issue-title { font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
-.issue-why { font-size: 0.85rem; overflow-wrap: anywhere; }
 .evidence { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; margin-top: 2px; }
 .evidence a { color: inherit; }
 .issue-actions { display: flex; align-items: center; gap: 12px; }
