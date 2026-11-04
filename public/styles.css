@@ -499,8 +499,10 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 
 .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
 .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; }
-.dlg-head h2 { overflow-wrap: anywhere; line-height: 1.4; }
-.dlg-head h2 .pill { vertical-align: 2px; margin-right: 4px; }
+/* Label, then the title; a long title wraps under its own first word, not
+   under the label. */
+.dlg-head h2 { display: flex; align-items: baseline; gap: 8px; overflow-wrap: anywhere; line-height: 1.4; }
+.dlg-head h2 .pill { flex: none; position: relative; top: -2px; }
 .dlg-head .icon-btn { flex: none; }
 .dlg-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 20px 20px; overflow-y: auto; overflow-x: hidden; }
 /* iOS gives date inputs a wide built-in minimum; let it shrink to the box. */

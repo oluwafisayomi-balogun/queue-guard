@@ -431,7 +431,7 @@ function loading(text) {
 async function openFix(issue) {
   current = { issue }
   // The problem is the title: one heading instead of a title plus a banner.
-  fill($('fix-title'), severityPill(issue.severity), ' ', issue.title)
+  fill($('fix-title'), severityPill(issue.severity), h('span', {}, issue.title))
   fixBody.className = 'dlg-body'
   loading('Reading the post from Buffer…')
   if (!dialog.open) dialog.showModal()
@@ -475,8 +475,8 @@ function detailFor(action) {
       const s = review.suggestion
       if (!s) return fill(suggest)
       const why = s.why.charAt(0).toLowerCase() + s.why.slice(1)
-      fill(suggest, 'Suggested: ', h('b', {}, wallLabel(s.dueLocal)), `, ${why}. `,
-        h('button', { type: 'button', class: 'link', onclick: () => { current.dueLocal = s.dueLocal; input.value = s.dueLocal } }, 'Use it'))
+      // The box opens on this time already, so the line only says why.
+      fill(suggest, 'Suggested: ', h('b', {}, wallLabel(s.dueLocal)), `, ${why}.`)
     }
     const input = h('input', {
       type: 'datetime-local', 'aria-label': 'New time', min: review.minLocal, value: current.dueLocal || '', required: true,
