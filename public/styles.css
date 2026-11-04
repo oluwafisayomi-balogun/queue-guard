@@ -425,7 +425,10 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
-    padding: 4px;
+    /* 16px at the sides, the same inset as the summary card, so the selected
+       tab's edge lines up with the Scan queue button above it; and the last
+       tab ends the same distance from the right edge. */
+    padding: 4px 16px;
     border: 1px solid var(--line);
     /* Inner corner (8px, same as the chips) + the 4px padding, so the two curves run parallel. */
     border-radius: calc(var(--radius-sm) + 4px);
