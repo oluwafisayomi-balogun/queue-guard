@@ -156,9 +156,13 @@ function renderSummary() {
 
 function renderScanMeta() {
   const { scan } = state.data || {}
-  $('scan-meta').textContent = scan
+  const text = scan
     ? `Last scan ${ago(scan.finishedAt)}${scan.trigger === 'cron' ? ', by the daily check' : ''}${scan.truncated ? ' · first 300 posts only' : ''}`
     : 'Not scanned yet'
+  // Two copies: beside "Issues" on a laptop, beside Scan queue on a phone
+  // (CSS shows one). Only the line beside "Issues" has the dot in front.
+  $('scan-meta').textContent = text
+  $('scan-meta-bar').textContent = text
 }
 
 // Issues grouped by post. Errors first; within each, channel problems first

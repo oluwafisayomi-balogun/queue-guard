@@ -329,6 +329,12 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .meta { color: var(--muted); font-size: 0.82rem; max-width: 22rem; }
 .head-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
 .head-title .sep { color: var(--muted); }
+.meta-bar { display: none; }
+/* Phones: the last-scan line moves beside Scan queue, so Issues stays uncluttered. */
+@media (max-width: 899px) {
+  .meta-bar { display: block; }
+  .head-title .sep, .head-title .meta { display: none; }
+}
 
 /* Watch mode switch, in the Activity header: quiet, so Scan queue stays the one main action. */
 .watch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); cursor: pointer; width: fit-content; }
