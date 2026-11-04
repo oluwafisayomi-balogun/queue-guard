@@ -599,30 +599,6 @@ dialog.addEventListener('close', () => { current = null })
 
 /* ------------------------------------------------------------ the page */
 
-// Light or dark: the device decides until the person picks. The choice is a
-// convenience kept in this browser only; if storage is blocked, it simply
-// isn't remembered.
-const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
-const currentTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light')
-
-function showThemeButton() {
-  const dark = currentTheme() === 'dark'
-  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
-  $('theme').setAttribute('aria-label', label)
-  $('theme').title = label
-  // SVG elements have no .hidden property (only HTML ones do), so set the attribute.
-  $('theme-sun').toggleAttribute('hidden', !dark)
-  $('theme-moon').toggleAttribute('hidden', dark)
-}
-
-$('theme').addEventListener('click', () => {
-  const next = currentTheme() === 'dark' ? 'light' : 'dark'
-  document.documentElement.dataset.theme = next
-  try { localStorage.setItem('theme', next) } catch {}
-  showThemeButton()
-})
-darkQuery.addEventListener('change', showThemeButton)
-showThemeButton()
 
 let toastTimer
 function toast(message) {
