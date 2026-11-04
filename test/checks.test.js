@@ -84,7 +84,7 @@ test('Shopify microdata: the price is checked on an older theme too', async () =
   assert.deepEqual(checkProduct(post(`Scrimshaw kit, $94 ${link}`, '2026-12-01T10:00:00Z'), link, page), [])
   const [changed] = checkProduct(post(`Scrimshaw kit, $80 ${link}`, '2026-12-01T10:00:00Z'), link, page)
   assert.equal(changed.kind, 'product_price_changed')
-  assert.equal(changed.title, 'The post says $80, the price is now $94.00')
+  assert.equal(changed.title, 'The post says $80, the price is now $94')
 })
 
 test('Luma and Eventbrite: events that are over are flagged', async () => {

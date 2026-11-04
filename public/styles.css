@@ -489,8 +489,13 @@ dialog::backdrop { background: rgba(20, 28, 40, 0.55); }
 
 /* The dismiss check: a small box, much smaller than the fix window. */
 dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
-.confirm-body { display: grid; gap: 8px; padding: 20px; }
-.confirm-issue { font-weight: 500; overflow-wrap: anywhere; }
+.confirm-body { display: grid; gap: 12px; padding: 20px; }
+/* The question leads; the problem's name sits in a tinted box, like the post
+   text in the fix window, so it reads as "what you're hiding", not a second
+   heading. */
+.confirm-body h2 { font-size: 1.125rem; }
+.confirm-issue { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--sunk); font-size: 0.875rem; overflow-wrap: anywhere; }
+.confirm-body .dlg-actions { margin-top: 4px; }
 
 .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }

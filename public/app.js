@@ -623,7 +623,7 @@ function resultStep(result) {
 async function dismiss(issue) {
   const previous = state.data
   setData({ ...state.data, issues: state.data.issues.filter((other) => other.id !== issue.id) })
-  toast("Hidden. It won't come back, even after a new scan.")
+  toast("Hidden. Queue Guard won't flag it again.")
   try {
     const { result: _result, ...data } = await api(`/api/issues/${issue.id}/dismiss`, { method: 'POST' })
     setData(data)
