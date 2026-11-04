@@ -13,7 +13,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=20" />
+    <link rel="stylesheet" href="/styles.css?v=22" />
   </head>
   <body>
     <div class="shell">
@@ -45,7 +45,7 @@
         <a class="btn" href="/auth/login">Connect Buffer</a>
       </section>
 
-      <main id="app" class="app" hidden>
+      <main id="app" class="app" data-tab="issues" hidden>
         <section class="bar card" aria-label="Queue health">
           <dl id="summary" class="summary"></dl>
           <div class="scan">
@@ -54,8 +54,15 @@
           </div>
         </section>
 
+        <!-- Phones only: one section at a time. Laptops show all three. -->
+        <div id="tabs" class="tabs" role="tablist" aria-label="Sections">
+          <button type="button" role="tab" data-tab="issues" aria-controls="pane-issues" aria-selected="true">Issues <span id="tab-count" class="tab-count"></span></button>
+          <button type="button" role="tab" data-tab="timeline" aria-controls="pane-timeline" aria-selected="false">Timeline</button>
+          <button type="button" role="tab" data-tab="activity" aria-controls="pane-activity" aria-selected="false">Activity</button>
+        </div>
+
         <div class="panes">
-          <section class="pane card" aria-labelledby="issues-title">
+          <section id="pane-issues" class="pane card" aria-labelledby="issues-title">
             <div class="pane-head">
               <h2 id="issues-title">Issues</h2>
               <div id="filters" class="chips" role="group" aria-label="Show">
@@ -68,7 +75,7 @@
           </section>
 
           <div class="side">
-            <section class="pane card" aria-labelledby="timeline-title">
+            <section id="pane-timeline" class="pane card" aria-labelledby="timeline-title">
               <div class="pane-head">
                 <h2 id="timeline-title">Timeline</h2>
                 <div class="pager">
@@ -80,7 +87,7 @@
               <div id="timeline" class="timeline"></div>
             </section>
 
-            <section class="pane card" aria-labelledby="activity-title">
+            <section id="pane-activity" class="pane card" aria-labelledby="activity-title">
               <div class="pane-head"><h2 id="activity-title">Activity</h2></div>
               <ol id="activity" class="activity scroll"></ol>
             </section>
@@ -113,6 +120,6 @@
       </div>
     </dialog>
 
-    <script src="/app.js?v=17" type="module"></script>
+    <script src="/app.js?v=18" type="module"></script>
   </body>
 </html>

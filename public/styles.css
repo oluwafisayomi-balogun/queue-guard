@@ -356,7 +356,40 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
   body.dashboard .panes { flex: 1; }
 }
 
+/* Section tabs: phones only. */
+.tabs { display: none; }
+
 @media (max-width: 899px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+  }
+  .tabs button {
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 8px 4px;
+    cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { background: var(--sunk); border-color: var(--line); color: var(--ink); }
+  .tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .tab-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .app[data-tab="issues"] #pane-timeline,
+  .app[data-tab="issues"] #pane-activity,
+  .app[data-tab="timeline"] #pane-issues,
+  .app[data-tab="timeline"] #pane-activity,
+  .app[data-tab="activity"] #pane-issues,
+  .app[data-tab="activity"] #pane-timeline { display: none; }
+
   body.dashboard .shell { padding: 12px 16px; }
   .app { display: flex; flex-direction: column; gap: 12px; }
   .panes { grid-template-columns: minmax(0, 1fr); }
@@ -578,6 +611,15 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .result.warn { background: var(--warn-bg); color: var(--warn); }
 
 @media (max-width: 520px) {
+  /* The whole week fits a phone: each channel's name sits on its own line
+     above its row, so the seven days share the full width. */
+  .tl-row { grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 0; }
+  .tl-head > :first-child { display: none; }
+  .tl-lane-name { grid-column: 1 / -1; padding: 8px 0 0; }
+  .tl-cell { padding: 6px 0 8px; min-height: 0; }
+  .tl-post { padding: 0 3px; font-size: 0.7rem; }
+  .timeline { padding: 0 12px 12px; }
+
   .options, .diff { grid-template-columns: minmax(0, 1fr); }
   /* On a phone "Goes out…" gets its own line instead of a right-aligned gap. */
   .post-when { flex-basis: 100%; margin-left: 0; }

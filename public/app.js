@@ -149,6 +149,7 @@ function counts() {
 }
 
 function render() {
+  $('tab-count').textContent = state.data.scan ? String(state.data.issues.length) : ''
   renderSummary()
   renderIssues()
   renderTimeline()
@@ -366,6 +367,7 @@ function focusPost(postId) {
     return
   }
   if (state.filter !== 'all') setFilter('all')
+  setTab('issues')
   card.classList.remove('flash')
   card.scrollIntoView({ behavior: 'smooth', block: 'center' })
   // Highlight once the scroll has finished, so the whole highlight is seen
@@ -669,6 +671,20 @@ function setData(data) {
 async function refresh() {
   setData(await api('/api/dashboard'))
 }
+
+// Phones show one section at a time (CSS hides the others); on a laptop the
+// tabs are hidden and this changes nothing you can see.
+function setTab(tab) {
+  $('app').dataset.tab = tab
+  for (const button of document.querySelectorAll('#tabs [role="tab"]')) {
+    button.setAttribute('aria-selected', String(button.dataset.tab === tab))
+  }
+}
+
+$('tabs').addEventListener('click', (event) => {
+  const button = event.target.closest('[role="tab"]')
+  if (button) setTab(button.dataset.tab)
+})
 
 function setFilter(filter) {
   state.filter = filter
