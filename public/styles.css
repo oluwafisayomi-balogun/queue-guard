@@ -412,6 +412,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .evidence { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; margin-top: 2px; }
 .evidence a { color: inherit; }
 .issue-actions { display: flex; align-items: center; gap: 12px; }
+.confirm-text { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
 
 @media (max-width: 520px) {
   .issue { grid-template-columns: minmax(0, 1fr); gap: 4px; }

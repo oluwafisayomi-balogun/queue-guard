@@ -216,11 +216,30 @@ function issueRow(issue, { fixable }) {
       h('p', { class: 'issue-title' }, issue.title),
       WHY[issue.kind] ? h('p', { class: 'issue-why' }, WHY[issue.kind]) : null,
       evidenceLine(issue)),
-    h('div', { class: 'issue-actions' },
+    issueActions(issue, fixable),
+  )
+}
+
+// Fix and Dismiss. Dismiss is for good, so it asks first: one stray click
+// mustn't hide a real problem.
+function issueActions(issue, fixable) {
+  const box = h('div', { class: 'issue-actions' })
+  const normal = () => {
+    fill(box,
       // Quiet: the one filled button on the page is Scan queue.
       fixable ? h('button', { type: 'button', class: 'btn small quiet', onclick: () => openFix(issue) }, 'Fix') : null,
-      h('button', { type: 'button', class: 'link small', onclick: () => dismiss(issue) }, 'Dismiss')),
-  )
+      h('button', { type: 'button', class: 'link small', onclick: confirming }, 'Dismiss'))
+  }
+  const confirming = () => {
+    const cancel = h('button', { type: 'button', class: 'link small', onclick: normal }, 'Cancel')
+    fill(box,
+      h('span', { class: 'confirm-text' }, 'Hide this for good?'),
+      h('button', { type: 'button', class: 'btn small quiet', onclick: () => dismiss(issue) }, 'Hide'),
+      cancel)
+    cancel.focus()
+  }
+  normal()
+  return box
 }
 
 function channelBadge(serviceName) {
@@ -243,7 +262,7 @@ function postCard(post, postId, issues) {
   // A click anywhere on the card opens the fix for its worst problem. Links
   // and buttons inside keep their own job. Keyboard users have the Fix button.
   card.addEventListener('click', (event) => {
-    if (event.target.closest('a, button')) return
+    if (event.target.closest('a, button, .issue-actions')) return
     openFix(issues.find((issue) => issue.severity === 'error') || issues[0])
   })
   return card
@@ -584,7 +603,7 @@ function resultStep(result) {
 async function dismiss(issue) {
   const previous = state.data
   setData({ ...state.data, issues: state.data.issues.filter((other) => other.id !== issue.id) })
-  toast('Dismissed. It stays hidden when you scan again.')
+  toast("Hidden. It won't come back, even after a new scan.")
   try {
     const { result: _result, ...data } = await api(`/api/issues/${issue.id}/dismiss`, { method: 'POST' })
     setData(data)
