@@ -430,7 +430,8 @@ function loading(text) {
 
 async function openFix(issue) {
   current = { issue }
-  $('fix-title').textContent = 'Fix this post'
+  // The problem is the title: one heading instead of a title plus a banner.
+  fill($('fix-title'), severityPill(issue.severity), ' ', issue.title)
   fixBody.className = 'dlg-body'
   loading('Reading the post from Buffer…')
   if (!dialog.open) dialog.showModal()
@@ -453,7 +454,7 @@ function closeRow(label = 'Close') {
 }
 
 function postFacts(post) {
-  const facts = [post.channel ? `${service(post.service)} · ${post.channel}` : service(post.service), `goes out ${post.dueLabel || 'with no time set'}`]
+  const facts = [service(post.service), post.channel, post.dueLocal ? `goes out ${wallLabel(post.dueLocal)}` : 'no time set'].filter(Boolean)
   return h('p', { class: 'muted small' }, facts.join(' · '))
 }
 
@@ -467,13 +468,24 @@ function detailFor(action) {
     return area
   }
   if (action === 'reschedule') {
-    const input = h('input', { type: 'datetime-local', min: review.minLocal, value: current.dueLocal || '', required: true, oninput: (event) => { current.dueLocal = event.target.value } })
-    return h('div', { class: 'fix-form' },
-      h('label', {}, `New time, in ${review.timeZone} (the channel's timezone)`, input),
-      review.suggestion
-        ? h('p', { class: 'suggest' }, 'Suggested: ', h('b', {}, review.suggestion.label), ` (${review.suggestion.why}). `,
-          h('button', { type: 'button', class: 'link', onclick: () => { current.dueLocal = review.suggestion.dueLocal; input.value = current.dueLocal } }, 'Use it'))
-        : null)
+    // The time is in the channel's timezone (the server converts it), so the
+    // field needs no timezone label.
+    const suggest = h('p', { class: 'suggest' })
+    const showSuggestion = () => {
+      const s = review.suggestion
+      if (!s) return fill(suggest)
+      const why = s.why.charAt(0).toLowerCase() + s.why.slice(1)
+      fill(suggest, current.dueLocal === s.dueLocal
+        ? `Suggested: ${why}`
+        : ['Suggested: ', h('b', {}, wallLabel(s.dueLocal)), `, ${why}. `,
+          h('button', { type: 'button', class: 'link', onclick: () => { current.dueLocal = s.dueLocal; input.value = s.dueLocal; showSuggestion() } }, 'Use it')])
+    }
+    const input = h('input', {
+      type: 'datetime-local', 'aria-label': 'New time', min: review.minLocal, value: current.dueLocal || '', required: true,
+      oninput: (event) => { current.dueLocal = event.target.value; showSuggestion() },
+    })
+    showSuggestion()
+    return h('div', { class: 'fix-form' }, input, suggest)
   }
   if (action === 'park') return h('p', { class: 'explain' }, 'The post becomes an Idea in Buffer, with its words', review.post.images ? ' and images' : '', ', then leaves the queue so it won\'t go out. You can schedule it again from Ideas later.')
   if (action === 'delete') return h('p', { class: 'explain' }, 'The post is deleted from Buffer. ', h('b', {}, "It can't be undone."))
@@ -503,7 +515,6 @@ function chooseStep() {
 
   fixBody.className = 'dlg-body choose'
   fill(fixBody,
-    h('div', { class: `issue-banner ${issue.severity}` }, severityPill(issue.severity), h('span', {}, issue.title)),
     postFacts(review.post),
     h('blockquote', { class: 'quote' }, review.post.text),
     h('fieldset', { class: 'options' }, h('legend', {}, 'What should happen?'), options),
@@ -551,9 +562,9 @@ function confirmStep() {
     h('div', { class: 'after' }, h('span', { class: 'diff-label' }, 'After'), h('p', {}, after)))
   let change
   if (action === 'edit_text') {
-    change = [diff(review.post.text, current.text.trim()), h('p', { class: 'muted small' }, `It still goes out ${review.post.dueLabel}. ${kept}`)]
+    change = [diff(review.post.text, current.text.trim()), h('p', { class: 'muted small' }, `It still goes out ${review.post.dueLocal ? wallLabel(review.post.dueLocal) : 'with no time set'}. ${kept}`)]
   } else if (action === 'reschedule') {
-    change = [diff(review.post.dueLabel || 'No time set', `${wallLabel(current.dueLocal)} (${review.timeZone})`), h('p', { class: 'muted small' }, `The words stay the same. ${kept}`)]
+    change = [diff(review.post.dueLocal ? wallLabel(review.post.dueLocal) : 'No time set', wallLabel(current.dueLocal)), h('p', { class: 'muted small' }, `The words stay the same. ${kept}`)]
   } else {
     change = [detailFor(action)]
   }

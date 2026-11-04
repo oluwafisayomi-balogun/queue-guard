@@ -498,13 +498,17 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .confirm-body .dlg-actions { margin-top: 4px; }
 
 .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
-.dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
-.dlg-body { display: grid; gap: 12px; padding: 4px 20px 20px; overflow-y: auto; }
+.dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; }
+.dlg-head h2 { overflow-wrap: anywhere; line-height: 1.4; }
+.dlg-head h2 .pill { vertical-align: 2px; margin-right: 4px; }
+.dlg-head .icon-btn { flex: none; }
+.dlg-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 20px 20px; overflow-y: auto; overflow-x: hidden; }
+/* iOS gives date inputs a wide built-in minimum; let it shrink to the box. */
+.dlg-body input { min-width: 0; max-width: 100%; }
 .dlg-actions { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 4px; }
 
 .loading { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); min-height: 12rem; margin-top: -28px; }
 
-.issue-banner { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--sunk); font-weight: 600; font-size: 0.9rem; }
 
 .quote {
   margin: 0;
@@ -572,7 +576,9 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .result.warn { background: var(--warn-bg); color: var(--warn); }
 
 @media (max-width: 520px) {
-  .options, .diff { grid-template-columns: 1fr; }
+  .options, .diff { grid-template-columns: minmax(0, 1fr); }
+  /* On a phone "Goes out…" gets its own line instead of a right-aligned gap. */
+  .post-when { flex-basis: 100%; margin-left: 0; }
   .option { min-height: 0; }
   .detail { height: 10rem; }
 }
