@@ -475,14 +475,12 @@ function detailFor(action) {
       const s = review.suggestion
       if (!s) return fill(suggest)
       const why = s.why.charAt(0).toLowerCase() + s.why.slice(1)
-      fill(suggest, current.dueLocal === s.dueLocal
-        ? `Suggested: ${why}`
-        : ['Suggested: ', h('b', {}, wallLabel(s.dueLocal)), `, ${why}. `,
-          h('button', { type: 'button', class: 'link', onclick: () => { current.dueLocal = s.dueLocal; input.value = s.dueLocal; showSuggestion() } }, 'Use it')])
+      fill(suggest, 'Suggested: ', h('b', {}, wallLabel(s.dueLocal)), `, ${why}. `,
+        h('button', { type: 'button', class: 'link', onclick: () => { current.dueLocal = s.dueLocal; input.value = s.dueLocal } }, 'Use it'))
     }
     const input = h('input', {
       type: 'datetime-local', 'aria-label': 'New time', min: review.minLocal, value: current.dueLocal || '', required: true,
-      oninput: (event) => { current.dueLocal = event.target.value; showSuggestion() },
+      oninput: (event) => { current.dueLocal = event.target.value },
     })
     showSuggestion()
     return h('div', { class: 'fix-form' }, input, suggest)
