@@ -522,6 +522,9 @@ dialog::backdrop { background: rgba(20, 28, 40, 0.55); }
 /* The dismiss check: a small box, much smaller than the fix window. */
 dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .confirm-body { display: grid; gap: 12px; padding: 20px; }
+/* The windows take the focus themselves when they open (so no button shows a
+   ring); the window needs no outline of its own. */
+.dlg:focus, .confirm-body:focus { outline: none; }
 /* The question leads; the problem's name sits in a tinted box, like the post
    text in the fix window, so it reads as "what you're hiding", not a second
    heading. */
@@ -539,6 +542,10 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .dlg-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 20px 20px; overflow-y: auto; overflow-x: hidden; }
 /* iOS gives date inputs a wide built-in minimum; let it shrink to the box. */
 .dlg-body input { min-width: 0; max-width: 100%; }
+/* Safari on iPhone draws its own date box with a built-in minimum width that
+   ignores ours; turning its styling off lets the box fit the window. */
+.dlg-body input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; min-height: 2.75rem; text-align: left; }
+.dlg-body input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 .dlg-actions { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 4px; }
 
 .loading { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); min-height: 12rem; margin-top: -28px; }

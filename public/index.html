@@ -13,7 +13,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=23" />
+    <link rel="stylesheet" href="/styles.css?v=24" />
   </head>
   <body>
     <div class="shell">
@@ -99,7 +99,7 @@
     </div>
 
     <dialog id="fix" aria-labelledby="fix-title">
-      <div class="dlg">
+      <div class="dlg" tabindex="-1" autofocus>
         <div class="dlg-head">
           <h2 id="fix-title">Fix this post</h2>
           <button id="fix-close" class="icon-btn" type="button" aria-label="Close">×</button>
@@ -109,7 +109,7 @@
     </dialog>
 
     <dialog id="confirm" class="confirm" aria-labelledby="confirm-title">
-      <div class="confirm-body">
+      <div class="confirm-body" tabindex="-1" autofocus>
         <h2 id="confirm-title">Hide this problem?</h2>
         <p id="confirm-issue" class="confirm-issue"></p>
         <p class="muted small">Queue Guard won't flag it again, even after a new scan.</p>
@@ -120,6 +120,6 @@
       </div>
     </dialog>
 
-    <script src="/app.js?v=20" type="module"></script>
+    <script src="/app.js?v=21" type="module"></script>
   </body>
 </html>

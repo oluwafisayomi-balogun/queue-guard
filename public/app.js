@@ -211,15 +211,15 @@ function issueActions(issue, fixable) {
 }
 
 // A small box over the page: one stray click mustn't hide a real problem.
-// "Keep it" has the focus, so a stray Enter keeps it too.
 const confirmBox = $('confirm')
 let pendingDismiss = null
 
 function askDismiss(issue) {
   pendingDismiss = issue
   $('confirm-issue').textContent = issue.title
+  // The box itself takes the focus (autofocus in the HTML), not a button: no
+  // ring on "Keep it", and a stray Enter does nothing.
   confirmBox.showModal()
-  $('confirm-keep').focus()
 }
 
 $('confirm-keep').addEventListener('click', () => confirmBox.close())
