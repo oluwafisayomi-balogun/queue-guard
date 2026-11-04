@@ -327,9 +327,9 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 /* "Scan queue" and "Scanning…" take the same space, so nothing shifts. */
 #scan { min-width: 9.5rem; }
 .meta { color: var(--muted); font-size: 0.82rem; max-width: 22rem; }
-.scan-side { display: grid; gap: 4px; }
+.head-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 
-/* Watch mode switch: quiet, so Scan queue stays the one main action. */
+/* Watch mode switch, in the Activity header: quiet, so Scan queue stays the one main action. */
 .watch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); cursor: pointer; width: fit-content; }
 .watch input {
   appearance: none;

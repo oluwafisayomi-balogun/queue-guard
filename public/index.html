@@ -13,7 +13,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=26" />
+    <link rel="stylesheet" href="/styles.css?v=30" />
   </head>
   <body>
     <div class="shell">
@@ -54,14 +54,6 @@
           <dl id="summary" class="summary"></dl>
           <div class="scan">
             <button id="scan" class="btn" type="button">Scan queue</button>
-            <div class="scan-side">
-              <p id="scan-meta" class="meta" aria-live="polite"></p>
-              <!-- Watch mode: one scan a day while you're away (lib/watch.js). -->
-              <label class="watch">
-                <input id="watch" type="checkbox" role="switch" />
-                <span>Check my queue daily</span>
-              </label>
-            </div>
           </div>
         </section>
 
@@ -75,7 +67,10 @@
         <div class="panes">
           <section id="pane-issues" class="pane card" aria-labelledby="issues-title">
             <div class="pane-head">
-              <h2 id="issues-title">Issues</h2>
+              <div class="head-title">
+                <h2 id="issues-title">Issues</h2>
+                <p id="scan-meta" class="meta" aria-live="polite"></p>
+              </div>
               <div id="filters" class="chips" role="group" aria-label="Show">
                 <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
                 <button type="button" class="chip" data-filter="error" aria-pressed="false">Errors</button>
@@ -99,7 +94,14 @@
             </section>
 
             <section id="pane-activity" class="pane card" aria-labelledby="activity-title">
-              <div class="pane-head"><h2 id="activity-title">Activity</h2></div>
+              <div class="pane-head">
+                <h2 id="activity-title">Activity</h2>
+                <!-- Watch mode: one scan a day while you're away (lib/watch.js). -->
+                <label class="watch">
+                  <input id="watch" type="checkbox" role="switch" />
+                  <span>Check my queue daily</span>
+                </label>
+              </div>
               <ol id="activity" class="activity scroll"></ol>
             </section>
           </div>
@@ -131,6 +133,6 @@
       </div>
     </dialog>
 
-    <script src="/app.js?v=23" type="module"></script>
+    <script src="/app.js?v=25" type="module"></script>
   </body>
 </html>
