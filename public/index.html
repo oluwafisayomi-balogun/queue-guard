@@ -13,7 +13,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=25" />
+    <link rel="stylesheet" href="/styles.css?v=26" />
   </head>
   <body>
     <div class="shell">
@@ -37,6 +37,10 @@
       </header>
 
       <div id="banner" class="banner" role="alert" hidden></div>
+      <div id="news" class="news" role="status" hidden>
+        <p id="news-text"></p>
+        <button id="news-close" class="link small" type="button">Got it</button>
+      </div>
 
       <section id="connect" class="connect card" hidden>
         <h2>Connect your account</h2>
@@ -50,7 +54,14 @@
           <dl id="summary" class="summary"></dl>
           <div class="scan">
             <button id="scan" class="btn" type="button">Scan queue</button>
-            <p id="scan-meta" class="meta" aria-live="polite"></p>
+            <div class="scan-side">
+              <p id="scan-meta" class="meta" aria-live="polite"></p>
+              <!-- Watch mode: one scan a day while you're away (lib/watch.js). -->
+              <label class="watch">
+                <input id="watch" type="checkbox" role="switch" />
+                <span>Check my queue daily</span>
+              </label>
+            </div>
           </div>
         </section>
 
@@ -120,6 +131,6 @@
       </div>
     </dialog>
 
-    <script src="/app.js?v=22" type="module"></script>
+    <script src="/app.js?v=23" type="module"></script>
   </body>
 </html>

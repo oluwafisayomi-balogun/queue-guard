@@ -25,7 +25,9 @@ const fill = (element, ...children) => element.replaceChildren(...children.flat(
 
 const spinner = () => h('span', { class: 'spinner', 'aria-hidden': 'true' })
 
-const state = { session: null, data: null, filter: 'all', windowStart: null }
+// newIds: problems that turned up since the last visit (watch mode). Only the
+// page load reports them, so they're kept here for as long as the page is open.
+const state = { session: null, data: null, filter: 'all', windowStart: null, newIds: new Set(), newsClosed: false }
 
 /* ------------------------------------------------------------------ api */
 
@@ -132,6 +134,8 @@ function counts() {
 
 function render() {
   $('tab-count').textContent = state.data.scan ? String(state.data.issues.length) : ''
+  renderNews()
+  renderWatch()
   renderSummary()
   renderIssues()
   renderTimeline()
@@ -153,7 +157,7 @@ function renderSummary() {
 function renderScanMeta() {
   const { scan } = state.data || {}
   $('scan-meta').textContent = scan
-    ? `Last scan ${ago(scan.finishedAt)}${scan.truncated ? ' · first 300 posts only' : ''}`
+    ? `Last scan ${ago(scan.finishedAt)}${scan.trigger === 'cron' ? ', by the daily check' : ''}${scan.truncated ? ' · first 300 posts only' : ''}`
     : 'Not scanned yet'
 }
 
@@ -196,7 +200,7 @@ function issueRow(issue, { fixable }) {
   return h('li', { class: 'issue' },
     severityPill(issue.severity),
     h('div', { class: 'issue-main' },
-      h('p', { class: 'issue-title' }, issue.title),
+      h('p', { class: 'issue-title' }, state.newIds.has(issue.id) ? h('span', { class: 'new' }, 'New') : null, issue.title),
       evidenceLine(issue)),
     issueActions(issue, fixable),
   )
@@ -648,8 +652,52 @@ function toast(message) {
 
 function setData(data) {
   state.data = data
+  if (data.newIssueIds?.length) state.newIds = new Set(data.newIssueIds)
   render()
 }
+
+/* ------------------------------------------------------------ watch mode */
+
+// "2 new problems since your last visit". Counts only the ones still open,
+// so it shrinks as they're fixed and goes away when none are left.
+function renderNews() {
+  const { issues, watch } = state.data
+  const count = issues.filter((issue) => state.newIds.has(issue.id)).length
+  $('news').hidden = !count || state.newsClosed
+  if (!count) return
+  fill($('news-text'),
+    h('b', {}, `${plural(count, 'new problem')}`),
+    ' since your last visit',
+    watch?.lastRunAt ? `, found by the daily check ${ago(watch.lastRunAt)}.` : '.')
+}
+
+$('news-close').addEventListener('click', () => {
+  state.newsClosed = true
+  $('news').hidden = true
+})
+
+function renderWatch() {
+  $('watch').checked = Boolean(state.data.watch?.enabled)
+}
+
+$('watch').addEventListener('change', async () => {
+  const input = $('watch')
+  const enabled = input.checked
+  input.disabled = true
+  showError('')
+  try {
+    const { watch } = await api('/api/watch', { method: 'POST', body: { enabled } })
+    state.data.watch = { ...state.data.watch, enabled: watch.enabled }
+    toast(watch.enabled
+      ? 'Daily check on. Queue Guard will scan your queue once a day and show what\'s new when you come back.'
+      : 'Daily check off.')
+  } catch (err) {
+    showError(err.message)
+  } finally {
+    input.disabled = false
+    renderWatch()
+  }
+})
 
 async function refresh() {
   setData(await api('/api/dashboard'))

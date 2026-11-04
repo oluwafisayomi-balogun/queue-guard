@@ -111,3 +111,8 @@ CREATE TABLE IF NOT EXISTS quota (
   raw             text,
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
+
+-- Watch mode (M4). When the user last loaded the dashboard: problems first
+-- raised after it are "new since your last visit". It also stops the daily
+-- scan for anyone who hasn't visited in 14 days (nobody is reading it).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at timestamptz;

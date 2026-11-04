@@ -12,7 +12,8 @@
       <section class="connect card">
         <p>Queue Guard uses Buffer OAuth to read your scheduled posts and, only when you choose a fix and confirm it, to edit, reschedule, delete or save a post as an Idea.</p>
         <p>Your Buffer access tokens are encrypted (AES-256-GCM) and stored in our database. They never reach your browser: the session cookie holds only an internal user id.</p>
-        <p>We keep your Buffer account id, name, email and organization list; for each scan, your channels and the first 300 characters of each queued post with its time; the issues found (with the evidence, such as the linked page's stock status); and a log of the fixes you applied. Full post text is read from Buffer when you open a fix and is not stored. Linked pages are cached for an hour, shared by all users.</p>
+        <p>We keep your Buffer account id, name, email and organization list; for each scan, your channels and the first 300 characters of each queued post with its time; the issues found (with the evidence, such as the linked page's stock status); a log of the fixes you applied; and when you last opened the dashboard, so we can show what's new since then. Full post text is read from Buffer when you open a fix and is not stored. Linked pages are cached for an hour, shared by all users.</p>
+        <p>If you turn on "Check my queue daily", Queue Guard scans your queue once a day while you're away, the same scan as the button, and nothing in Buffer changes. It stops if you haven't opened Queue Guard in 14 days. Turn it off at any time.</p>
         <p>Disconnecting deletes all of it. We do not use analytics or sell personal data.</p>
         <a class="link" href="/">Back to Queue Guard</a>
       </section>

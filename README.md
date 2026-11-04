@@ -12,6 +12,8 @@ Queue Guard reads your Buffer queue, opens every link in your scheduled posts, a
 
 Each issue has a one-click fix that goes straight back into Buffer.
 
+Turn on **Check my queue daily** and Queue Guard scans once a day while you're away (one Buffer API call), then shows what's new when you come back.
+
 Built on the [Buffer API](https://developers.buffer.com/) for [Buffer Commit](https://buffer.com/api/commit). Not an official Buffer product.
 
 > Status: in development.
@@ -27,7 +29,7 @@ brew install node@22                                     # once; sits beside any
 export PATH="/opt/homebrew/opt/node@22/bin:$PATH"        # this terminal only
 
 npm install
-cp .env.example .env     # fill in BUFFER_CLIENT_ID, BUFFER_CLIENT_SECRET, DATABASE_URL and TOKEN_KEY
+cp .env.example .env     # fill in BUFFER_CLIENT_ID, BUFFER_CLIENT_SECRET, DATABASE_URL, TOKEN_KEY (and CRON_SECRET for the daily check)
 npm run db:migrate       # creates the tables; safe to run again
 npm start                # https://localhost:3000 (accept the self-signed certificate once)
 npm test
@@ -35,7 +37,13 @@ npm test
 
 Buffer tokens are stored encrypted (AES-256-GCM) in Postgres; the session cookie holds only a user id.
 
-The database tests (the token-refresh lock, the scan, the page cache) need a throwaway Postgres on localhost, and skip without one:
+The daily check runs from Vercel Cron (`vercel.json`), which calls `/api/cron/watch` with `Authorization: Bearer $CRON_SECRET`. To run it by hand locally:
+
+```bash
+curl -k -H "Authorization: Bearer $CRON_SECRET" https://localhost:3000/api/cron/watch
+```
+
+The database tests (the token-refresh lock, the scan, the daily check, the page cache) need a throwaway Postgres on localhost, and skip without one:
 
 ```bash
 docker run -d --name qg-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=queue_guard_test -p 5432:5432 postgres:17
