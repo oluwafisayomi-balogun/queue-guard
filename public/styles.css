@@ -223,7 +223,7 @@ html[data-returning] body.home::before { display: none; }
   justify-items: center;
   text-align: center;
 }
-.hero .btn, .closing .btn { justify-self: center; }
+.hero .btn, .closing .btn, .missing .btn { justify-self: center; }
 
 /* The first screen's only picture: post cards down each edge, two of them wrong,
    in the app's warning and error colours. One image per side, pinned to its edge,
@@ -857,4 +857,16 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .colophon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; color: var(--muted); font-size: 0.75rem; }
 .colophon nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .colophon a { color: inherit; }
-body.dashboard .colophon { justify-content: center; }
+
+/* The 404 page: fills the screen so the footer stays at the bottom. */
+.missing { flex: 1; display: grid; gap: 16px; align-content: center; justify-items: center; text-align: center; }
+.missing h2 { font-size: clamp(1.75rem, 4vw, 3rem); font-weight: 600; letter-spacing: -0.02em; }
+
+/* Terms and privacy: the same width as the landing page, in short headed sections. */
+body.legal-page .shell { max-width: 68rem; justify-content: flex-start; gap: 24px; padding: 24px; }
+.legal { flex: 1; display: grid; gap: 32px; align-content: start; }
+.legal section { display: grid; gap: 8px; }
+.legal h2 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+@media (max-width: 899px) {
+  body.legal-page .shell { padding: 16px; }
+}

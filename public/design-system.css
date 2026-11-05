@@ -62,3 +62,4 @@
   .ds-table th:nth-child(3), .ds-table td:nth-child(3) { display: none; }
   .ds-table td:first-child { white-space: normal; }
 }
+.ds .colophon { grid-column: 1 / -1; }

@@ -5,21 +5,63 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Queue Guard privacy</title>
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/styles.css?v=48" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="/styles.css?v=51" />
   </head>
-  <body>
+  <body class="legal-page">
     <div class="shell">
-      <header class="top"><div><h1>Privacy</h1><p class="sub">What Queue Guard keeps, and why.</p></div></header>
-      <section class="connect card">
-        <p>Queue Guard uses Buffer OAuth to read your scheduled posts and, only when you choose a fix and confirm it, to edit, reschedule, delete or save a post as an Idea.</p>
-        <p>Your Buffer access tokens are encrypted (AES-256-GCM) and stored in our database. They never reach your browser: the session cookie holds only an internal user id.</p>
-        <p>We keep your Buffer account id, name, email and organization list; for each scan, your channels and the first 300 characters of each queued post with its time; the issues found (with the evidence, such as the linked page's stock status); a log of the fixes you applied; and when you last opened the dashboard, so we can show what's new since then. Full post text is read from Buffer when you open a fix and is not stored. Linked pages are cached for an hour, shared by all users.</p>
-        <p>If you turn on "Check my queue daily", Queue Guard scans your queue once a day while you're away, the same scan as the button, and nothing in Buffer changes. It stops if you haven't opened Queue Guard in 14 days. Turn it off at any time.</p>
-        <p>We keep all of this until you disconnect. Disconnecting deletes it straight away, except linked pages in the shared cache, which hold nothing about you.</p>
-        <p>We do not use analytics or sell personal data. The app runs on Vercel and Neon, and pages load their font from Google Fonts, which sees your IP address as any website's font host would.</p>
-        <p>Questions, or want something deleted? Write to <a href="mailto:hello@fisayo.dev">hello@fisayo.dev</a>.</p>
-        <a class="link" href="/">Back to Queue Guard</a>
-      </section>
+      <header class="top"><div><h1>Privacy</h1><p class="sub">What Queue Guard keeps, and why. Last updated Nov 5, 2026.</p></div></header>
+      <main class="legal">
+        <section>
+          <h2>Overview</h2>
+          <p>Queue Guard keeps only what it needs to check your queue. Your Buffer tokens are encrypted and never reach your browser. We don't use analytics or sell personal data, and disconnecting deletes your data straight away.</p>
+        </section>
+        <section>
+          <h2>Who runs Queue Guard</h2>
+          <p>Queue Guard is built by <a href="https://fisayo.dev">Fisayo</a>.</p>
+        </section>
+        <section>
+          <h2>What Queue Guard does with Buffer</h2>
+          <p>Queue Guard uses Buffer OAuth to read your scheduled posts and, only when you choose a fix and confirm it, to edit, reschedule, delete or save a post as an Idea.</p>
+        </section>
+        <section>
+          <h2>What we keep</h2>
+          <p>Your Buffer account id, name, email and organization list.</p>
+          <p>For each scan: your channels, the first 300 characters of each queued post with its time, and the issues found, with the evidence, such as the linked page's stock status.</p>
+          <p>A log of the fixes you applied, and when you last opened the dashboard, so we can show what's new since then.</p>
+          <p>Full post text is read from Buffer when you open a fix and is not stored. Linked pages are cached for an hour, shared by all users.</p>
+        </section>
+        <section>
+          <h2>How your tokens are protected</h2>
+          <p>Your Buffer access tokens are encrypted (AES-256-GCM) and stored in our database.</p>
+        </section>
+        <section>
+          <h2>The daily check</h2>
+          <p>If you turn on "Check my queue daily", Queue Guard scans your queue once a day while you're away, the same scan as the button, and nothing in Buffer changes. It stops if you haven't opened Queue Guard in 14 days. Turn it off at any time.</p>
+        </section>
+        <section>
+          <h2>How long we keep it</h2>
+          <p>We keep all of this until you disconnect. Disconnecting deletes it straight away, except linked pages in the shared cache, which hold nothing about you.</p>
+        </section>
+        <section>
+          <h2>Who else is involved</h2>
+          <p>We do not use analytics or sell personal data. The app runs on Vercel and Neon, and pages load their font from Google Fonts, which sees your IP address as any website's font host would. Your posts stay in Buffer, under Buffer's own privacy policy.</p>
+        </section>
+        <section>
+          <h2>Your choices</h2>
+          <p>You can ask to see, correct or delete what we keep about you. Write to <a href="mailto:hello@fisayo.dev">hello@fisayo.dev</a>.</p>
+        </section>
+        <section>
+          <h2>Changes and questions</h2>
+          <p>We may update this page and will change the date at the top when we do. Questions? Write to <a href="mailto:hello@fisayo.dev">hello@fisayo.dev</a>.</p>
+        </section>
+      </main>
+      <footer class="colophon">
+        <p>Built on the Buffer API</p>
+        <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:hello@fisayo.dev">hello@fisayo.dev</a></nav>
+      </footer>
     </div>
   </body>
 </html>

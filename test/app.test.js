@@ -40,7 +40,7 @@ test('the content policy allows only our own scripts and blocks framing', () => 
 })
 
 test('the page has no inline script or style attribute the policy would block', async () => {
-  for (const file of ['index.html', 'privacy.html', 'design-system.html']) {
+  for (const file of ['index.html', 'privacy.html', 'terms.html', '404.html', 'design-system.html']) {
     const html = await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8')
     assert.match(html, /<title>[^<]+<\/title>/, `${file} is blank`)
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/)
@@ -71,6 +71,33 @@ test('the landing picture exists and its four files are real images', async () =
     // A JPEG starts FF D8. An empty or overwritten file would still pass a name check.
     assert.ok(image.length > 10_000 && image[0] === 0xff && image[1] === 0xd8, `${file} is not a real image`)
   }
+})
+
+test('every page has the same footer, without the design system link', async () => {
+  for (const file of ['index.html', 'privacy.html', 'terms.html', '404.html', 'design-system.html']) {
+    const html = await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8')
+    const footer = html.match(/<footer class="colophon">[\s\S]*?<\/footer>/)?.[0]
+    assert.ok(footer, `${file} has no footer`)
+    assert.match(footer, /Built on the Buffer API/)
+    assert.match(footer, /href="\/privacy"/)
+    assert.match(footer, /href="\/terms"/)
+    assert.doesNotMatch(footer, /design-system/)
+  }
+})
+
+test('an unknown page gets the 404 page, and the terms page loads', async () => {
+  const missing = await fetch(`${base}/no-such-page`, { headers: { Accept: 'text/html' } })
+  assert.equal(missing.status, 404)
+  assert.match(await missing.text(), /Page not found/)
+  assert.ok(missing.headers.get('content-security-policy'), 'the 404 page keeps the security headers')
+  const api = await fetch(`${base}/api/no-such-route`, { headers: { Accept: 'text/html' } })
+  assert.equal(api.status, 404)
+  assert.doesNotMatch(await api.text(), /Page not found/)
+  const terms = await fetch(`${base}/terms`)
+  assert.equal(terms.status, 200)
+  const text = await terms.text()
+  // Buffer's API Terms, section 3.2: end-user terms must disclaim liability and warranties on Buffer's behalf.
+  assert.match(text, /Buffer gives no warranty for Queue Guard and has no liability to you for it/)
 })
 
 test('a body we cannot read is a 400, not a 500', async () => {
