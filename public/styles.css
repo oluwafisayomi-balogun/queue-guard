@@ -225,39 +225,14 @@ html[data-returning] body.home::before { display: none; }
 }
 .hero .btn, .closing .btn { justify-self: center; }
 
-/* The first screen's only picture: a queue of rows down each edge, two of them
-   wrong, in the app's warning and error colours. Out of focus, and each column
-   fades towards the words. */
-.queue-art { position: absolute; inset: 0 0 auto 0; height: 100vh; height: 100svh; z-index: -1; overflow: hidden; display: flex; justify-content: space-between; padding: 96px 0 32px; }
-.queue-art div { width: 17%; display: flex; flex-direction: column; justify-content: space-between; -webkit-mask-image: linear-gradient(to right, #000 35%, transparent); mask-image: linear-gradient(to right, #000 35%, transparent); }
-.queue-art div:last-child { align-items: flex-end; -webkit-mask-image: linear-gradient(to left, #000 35%, transparent); mask-image: linear-gradient(to left, #000 35%, transparent); }
-.queue-art i { display: block; height: 8px; border-radius: 4px; filter: blur(2.5px); background: rgba(236, 241, 248, 0.12); }
-.queue-art div:first-child i:nth-child(1) { width: 92%; }
-.queue-art div:first-child i:nth-child(2) { width: 78%; }
-.queue-art div:first-child i:nth-child(3) { width: 88%; }
-.queue-art div:first-child i:nth-child(4) { width: 64%; }
-.queue-art div:first-child i:nth-child(5) { width: 82%; }
-.queue-art div:first-child i:nth-child(6) { width: 70%; }
-.queue-art div:first-child i:nth-child(7) { width: 54%; }
-.queue-art div:first-child i:nth-child(8) { width: 76%; }
-.queue-art div:first-child i:nth-child(9) { width: 60%; }
-.queue-art div:first-child i:nth-child(10) { width: 44%; }
-.queue-art div:first-child i:nth-child(11) { width: 66%; }
-.queue-art div:first-child i:nth-child(12) { width: 38%; }
-.queue-art div:last-child i:nth-child(1) { width: 70%; }
-.queue-art div:last-child i:nth-child(2) { width: 84%; }
-.queue-art div:last-child i:nth-child(3) { width: 58%; }
-.queue-art div:last-child i:nth-child(4) { width: 76%; }
-.queue-art div:last-child i:nth-child(5) { width: 66%; }
-.queue-art div:last-child i:nth-child(6) { width: 80%; }
-.queue-art div:last-child i:nth-child(7) { width: 62%; }
-.queue-art div:last-child i:nth-child(8) { width: 74%; }
-.queue-art div:last-child i:nth-child(9) { width: 50%; }
-.queue-art div:last-child i:nth-child(10) { width: 88%; }
-.queue-art div:last-child i:nth-child(11) { width: 68%; }
-.queue-art div:last-child i:nth-child(12) { width: 76%; }
-.queue-art div:first-child i:nth-child(2) { background: var(--warn-dot); opacity: 0.7; }
-.queue-art div:last-child i:nth-child(11) { background: var(--err-dot); opacity: 0.7; }
+/* The first screen's only picture: post cards down each edge, two of them wrong,
+   in the app's warning and error colours. One image per side, pinned to its edge,
+   so no screen shape crops the cards. The images fade to the page's navy and sit
+   behind the grain, so the picture has no visible edge. */
+.hero-art { position: absolute; inset: 0 0 auto 0; height: 100vh; height: 100svh; z-index: -2; overflow: hidden; }
+.hero-art div { position: absolute; top: 0; width: 50%; height: 100%; background-repeat: no-repeat; background-size: auto 100%; }
+.hero-art div:first-child { left: 0; background-image: url("/hero-left.jpg"); background-position: left top; }
+.hero-art div:last-child { right: 0; background-image: url("/hero-right.jpg"); background-position: right top; }
 
 .hero h2 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
 .lede { font-size: clamp(1rem, 2vw, 1.25rem); line-height: 1.5; }
@@ -305,8 +280,8 @@ html[data-returning] body.home .home-nav { display: none; }
 @media (max-width: 899px) {
   body.home .shell { padding: 16px; }
   .landing { gap: 64px; }
-  .queue-art { padding-top: 80px; }
-  .queue-art div { width: 24%; }
+  .hero-art { background: url("/hero-phone.jpg") center top / cover no-repeat; }
+  .hero-art div { display: none; }
   /* The line turns to run down the page. */
   .story ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .story li { padding: 0 0 24px 24px; }
@@ -314,10 +289,9 @@ html[data-returning] body.home .home-nav { display: none; }
   .story li:last-child::before { display: none; }
   .home-nav a:not(.btn) { display: none; }
 }
-/* Phones: the words fill the height, so the coral row drops to the last line. */
-@media (max-width: 520px) {
-  .queue-art div:last-child i:nth-child(11) { background: rgba(236, 241, 248, 0.12); opacity: 1; }
-  .queue-art div:last-child i:nth-child(12) { background: var(--err-dot); opacity: 0.7; }
+/* Too short to keep the cards clear of the words (a phone held sideways). */
+@media (max-height: 500px) {
+  .hero-art { display: none; }
 }
 /* The smallest phones: the hero's own button does the job, so the header stays on one line. */
 @media (max-width: 360px) {

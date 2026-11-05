@@ -63,6 +63,16 @@ test('words are never cut in the middle, and text spans its container', async ()
   }
 })
 
+test('the landing picture exists and its three files are real images', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8')
+  for (const file of ['hero-left.jpg', 'hero-right.jpg', 'hero-phone.jpg']) {
+    assert.ok(css.includes(`url("/${file}")`), `styles.css should use ${file}`)
+    const image = await readFile(new URL(`../public/${file}`, import.meta.url))
+    // A JPEG starts FF D8. An empty or overwritten file would still pass a name check.
+    assert.ok(image.length > 10_000 && image[0] === 0xff && image[1] === 0xd8, `${file} is not a real image`)
+  }
+})
+
 test('a body we cannot read is a 400, not a 500', async () => {
   const res = await fetch(`${base}/api/scan`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{not json' })
   assert.equal(res.status, 400)
