@@ -280,8 +280,11 @@ html[data-returning] body.home .home-nav { display: none; }
 @media (max-width: 899px) {
   body.home .shell { padding: 16px; }
   .landing { gap: 64px; }
-  .hero-art { background: url("/hero-phone.jpg") center top / cover no-repeat; }
-  .hero-art div { display: none; }
+  /* Two small pieces pinned to the corners. Browser bars change a phone's height
+     a lot, and one tall picture would crop or slide behind the words. */
+  .hero-art div { width: clamp(180px, 46vw, 300px); height: auto; background-size: 100% 100%; }
+  .hero-art div:first-child { top: 66px; aspect-ratio: 290 / 270; background-image: url("/hero-phone-top.jpg"); }
+  .hero-art div:last-child { top: auto; bottom: 0; aspect-ratio: 290 / 255; background-image: url("/hero-phone-bottom.jpg"); }
   /* The line turns to run down the page. */
   .story ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .story li { padding: 0 0 24px 24px; }
