@@ -197,54 +197,23 @@ p { margin: 0; }
 .landing { display: grid; gap: 96px; padding-bottom: 48px; }
 .landing h3 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
 
-/* First screen: the words over three bars, the logo's queue lines at full
-   size. They sit behind the whole page and fade into it at the fold. */
-.hero-art {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 100vh;
-  height: 100svh;
-  z-index: -1;
-  overflow: hidden;
-  background: #0f1522;
-  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
-  mask-image: linear-gradient(to bottom, #000 72%, transparent);
-}
-.hero-art i {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--length);
-  height: 9.5vmax;
-  border-radius: 1.5vmax;
-  transform-origin: left center;
-  filter: blur(9px);
-  /* Dark tail to bright head; the head stays off screen, top right, so the
-     words sit on the deep part of each bar. */
-  background: linear-gradient(to right, transparent, #33208a 24%, #6a35cf 66%, #9a63ee 88%, #e7ccff);
-  opacity: 0;
-  animation: bar-in 900ms var(--ease) forwards;
-}
-.hero-art i:nth-child(1) { --length: 112vmax; --from: translate(-62vmax, 24vmax) rotate(-42deg); }
-.hero-art i:nth-child(2) { --length: 88vmax; --from: translate(-38vmax, 36vmax) rotate(-42deg); animation-delay: 80ms; }
-.hero-art i:nth-child(3) { --length: 62vmax; --from: translate(-14vmax, 48vmax) rotate(-42deg); animation-delay: 160ms; }
-@keyframes bar-in {
-  from { opacity: 0; transform: var(--from) translateX(-6vmax); }
-  to { opacity: 1; transform: var(--from); }
-}
-/* Fine grain over the bars, so they read as light on a surface. */
-.hero-art::after {
+/* The landing page: a darker navy with fine film grain, a little richer than
+   flat colour. Fixed, so the grain stays still as the page scrolls. */
+body.home { background: #1b2533; }
+body.home::before {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
-  opacity: 0.35;
+  z-index: -1;
+  opacity: 0.55;
   mix-blend-mode: overlay;
+  pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-@media (prefers-reduced-motion: reduce) {
-  .hero-art i { animation-duration: 1ms; animation-delay: 0ms; }
-}
+html[data-returning] body.home { background: var(--bg); }
+html[data-returning] body.home::before { display: none; }
 
+/* First screen: the words alone, centred. */
 .hero {
   min-height: calc(100vh - 96px);
   min-height: calc(100svh - 96px);
@@ -255,47 +224,112 @@ p { margin: 0; }
   text-align: center;
 }
 .hero .btn, .closing .btn { justify-self: center; }
-.hero h2 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; color: #fff; }
-/* Balanced, not capped: the text uses its container and evens out its lines. */
-.lede { font-size: clamp(1rem, 2vw, 1.25rem); line-height: 1.5; color: #fff; text-wrap: balance; }
-.hero-note { color: #fff; font-size: 0.9rem; }
+
+/* The first screen's only picture: a queue of rows down each edge, two of them
+   wrong, in the app's warning and error colours. Out of focus, and each column
+   fades towards the words. */
+.queue-art { position: absolute; inset: 0 0 auto 0; height: 100vh; height: 100svh; z-index: -1; overflow: hidden; display: flex; justify-content: space-between; padding: 96px 0 32px; }
+.queue-art div { width: 17%; display: flex; flex-direction: column; justify-content: space-between; -webkit-mask-image: linear-gradient(to right, #000 35%, transparent); mask-image: linear-gradient(to right, #000 35%, transparent); }
+.queue-art div:last-child { align-items: flex-end; -webkit-mask-image: linear-gradient(to left, #000 35%, transparent); mask-image: linear-gradient(to left, #000 35%, transparent); }
+.queue-art i { display: block; height: 8px; border-radius: 4px; filter: blur(2.5px); background: rgba(236, 241, 248, 0.12); }
+.queue-art div:first-child i:nth-child(1) { width: 92%; }
+.queue-art div:first-child i:nth-child(2) { width: 78%; }
+.queue-art div:first-child i:nth-child(3) { width: 88%; }
+.queue-art div:first-child i:nth-child(4) { width: 64%; }
+.queue-art div:first-child i:nth-child(5) { width: 82%; }
+.queue-art div:first-child i:nth-child(6) { width: 70%; }
+.queue-art div:first-child i:nth-child(7) { width: 54%; }
+.queue-art div:first-child i:nth-child(8) { width: 76%; }
+.queue-art div:first-child i:nth-child(9) { width: 60%; }
+.queue-art div:first-child i:nth-child(10) { width: 44%; }
+.queue-art div:first-child i:nth-child(11) { width: 66%; }
+.queue-art div:first-child i:nth-child(12) { width: 38%; }
+.queue-art div:last-child i:nth-child(1) { width: 70%; }
+.queue-art div:last-child i:nth-child(2) { width: 84%; }
+.queue-art div:last-child i:nth-child(3) { width: 58%; }
+.queue-art div:last-child i:nth-child(4) { width: 76%; }
+.queue-art div:last-child i:nth-child(5) { width: 66%; }
+.queue-art div:last-child i:nth-child(6) { width: 80%; }
+.queue-art div:last-child i:nth-child(7) { width: 62%; }
+.queue-art div:last-child i:nth-child(8) { width: 74%; }
+.queue-art div:last-child i:nth-child(9) { width: 50%; }
+.queue-art div:last-child i:nth-child(10) { width: 88%; }
+.queue-art div:last-child i:nth-child(11) { width: 68%; }
+.queue-art div:last-child i:nth-child(12) { width: 76%; }
+.queue-art div:first-child i:nth-child(2) { background: var(--warn-dot); opacity: 0.7; }
+.queue-art div:last-child i:nth-child(11) { background: var(--err-dot); opacity: 0.7; }
+
+.hero h2 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
+.lede { font-size: clamp(1rem, 2vw, 1.25rem); line-height: 1.5; }
+.hero-note { font-size: 0.9rem; }
 .btn.big { padding: 12px 24px; font-size: 1.0625rem; }
 
 .home-nav { display: none; }
 body.home .home-nav { display: flex; align-items: center; gap: 24px; font-size: 0.9rem; }
 html[data-returning] body.home .home-nav { display: none; }
-.home-nav a:not(.btn) { color: #fff; text-decoration: none; }
+.home-nav a:not(.btn) { color: var(--ink); text-decoration: none; }
 .home-nav a:not(.btn):hover { text-decoration: underline; text-underline-offset: 3px; }
 
-.demo { display: grid; gap: 16px; }
+.demo { display: grid; }
 .demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 
-/* Each section: its title on the left, what it says on the right. */
-.band { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 32px; align-items: start; }
-.band > p { color: var(--muted); font-size: 1.0625rem; }
-.band a { color: var(--ink); }
+/* What it catches: the post's own words beside what's true by then. */
+.catches { display: grid; gap: 16px; }
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger th { text-align: left; padding: 0 0 8px; font-size: 0.82rem; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
+.ledger td { padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 1.125rem; vertical-align: middle; }
+.ledger td:first-child { padding-right: 32px; }
+.ledger td:last-child, .ledger th:last-child { width: 15rem; }
+.ledger .pill { font-size: 0.875rem; padding: 2px 8px; }
+.ledger mark { background: none; color: inherit; padding-bottom: 2px; }
+.ledger mark.error { border-bottom: 2px solid var(--err-dot); }
+.ledger mark.warning { border-bottom: 2px solid var(--warn-dot); }
 
-.rows { list-style: none; margin: 0; padding: 0; }
-.rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.rows li:first-child { padding-top: 0; }
-.rows b { font-weight: 600; }
-.rows span { color: var(--muted); }
-.numbered { counter-reset: step; }
-.numbered li { counter-increment: step; }
-.numbered b::before { content: counter(step); margin-right: 12px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+/* How it works: one post's story along one line. */
+.story { display: grid; gap: 24px; }
+.story ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+.story li { position: relative; display: grid; gap: 4px; align-content: start; padding-top: 24px; }
+/* The line runs on through the gap to the next date. */
+.story li::before { content: ""; position: absolute; top: 4px; left: 0; right: -24px; height: 1px; background: var(--line); }
+.story li:last-child::before { right: 0; }
+.story li::after { content: ""; position: absolute; top: 0; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.story li.bad::after { background: var(--err-dot); }
+.story li.good::after { background: var(--ok); }
+.story time { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.story b { font-weight: 600; }
+.story span { color: var(--muted); font-size: 0.9rem; }
 
-.closing { display: grid; gap: 24px; justify-items: center; text-align: center; padding: 48px 0; }
-.landing .closing h3 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.closing { display: grid; gap: 24px; justify-items: center; text-align: center; padding: 32px 0; }
+.landing .closing h3 { font-size: clamp(1.75rem, 4vw, 3rem); line-height: 1.15; letter-spacing: -0.02em; }
 
 @media (max-width: 899px) {
   body.home .shell { padding: 16px; }
   .landing { gap: 64px; }
-  .band { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .queue-art { padding-top: 80px; }
+  .queue-art div { width: 24%; }
+  /* The line turns to run down the page. */
+  .story ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .story li { padding: 0 0 24px 24px; }
+  .story li::before { top: 4px; bottom: -4px; left: 4px; right: auto; width: 1px; height: auto; }
+  .story li:last-child::before { display: none; }
   .home-nav a:not(.btn) { display: none; }
 }
+/* Phones: the words fill the height, so the coral row drops to the last line. */
 @media (max-width: 520px) {
-  .rows li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .hero .btn.big { width: 100%; }
+  .queue-art div:last-child i:nth-child(11) { background: rgba(236, 241, 248, 0.12); opacity: 1; }
+  .queue-art div:last-child i:nth-child(12) { background: var(--err-dot); opacity: 0.7; }
+}
+/* The smallest phones: the hero's own button does the job, so the header stays on one line. */
+@media (max-width: 360px) {
+  body.home .home-nav { display: none; }
+}
+@media (max-width: 520px) {
+  .ledger thead { display: none; }
+  .ledger, .ledger tbody, .ledger tr, .ledger td { display: block; width: auto; }
+  .ledger tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .ledger td, .ledger td:first-child { padding: 0; border: 0; font-size: 1rem; }
+  .ledger td:last-child { width: auto; margin-top: 8px; }
+  .landing .btn.big { width: 100%; }
 }
 
 /* ----------------------------------------------------------- controls */

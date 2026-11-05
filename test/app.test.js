@@ -42,15 +42,21 @@ test('the content policy allows only our own scripts and blocks framing', () => 
 test('the page has no inline script or style attribute the policy would block', async () => {
   for (const file of ['index.html', 'privacy.html', 'design-system.html']) {
     const html = await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8')
+    assert.match(html, /<title>[^<]+<\/title>/, `${file} is blank`)
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/)
     assert.doesNotMatch(html, /\sstyle="/)
   }
 })
 
+test('the temporary background switcher is gone', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8')
+  assert.doesNotMatch(html, /bg-switch/)
+})
+
 test('words are never cut in the middle, and text spans its container', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8')
-  assert.doesNotMatch(css, /overflow-wrap:\s*anywhere|word-break:\s*break-all/)
-  for (const rule of ['.lede', '.band > p', '.try', '.meta']) {
+  assert.doesNotMatch(css, /overflow-wrap:\s*anywhere|word-break:\s*break-all|text-wrap:\s*(balance|pretty)/)
+  for (const rule of ['.lede', '.try', '.meta']) {
     const block = css.match(new RegExp(`${rule.replace(/[.>]/g, '\\$&')} \\{[^}]*\\}`))
     assert.ok(block, rule)
     assert.doesNotMatch(block[0], /max-width/, rule)

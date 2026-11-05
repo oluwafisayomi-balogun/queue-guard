@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" />
-    <link rel="stylesheet" href="/styles.css?v=37" />
-    <link rel="stylesheet" href="/design-system.css?v=1" />
+    <link rel="stylesheet" href="/styles.css?v=44" />
+    <link rel="stylesheet" href="/design-system.css?v=4" />
   </head>
   <body>
     <div class="ds">
@@ -38,6 +38,7 @@
             <thead><tr><th scope="col">Token</th><th scope="col">Swatch</th><th scope="col">Value</th><th scope="col">Use</th></tr></thead>
             <tbody>
               <tr><td><code>--bg</code></td><td><span class="swatch sw-bg"></span></td><td>#222E3E</td><td>Page background</td></tr>
+              <tr><td>Landing</td><td><span class="swatch sw-landing"></span></td><td>#1B2533</td><td>Landing page background, with fine grain</td></tr>
               <tr><td><code>--card</code></td><td><span class="swatch sw-card"></span></td><td>#293B52</td><td>Cards, dialogs</td></tr>
               <tr><td><code>--sunk</code></td><td><span class="swatch sw-sunk"></span></td><td>#24344A</td><td>Tiles and quoted text inside a card</td></tr>
               <tr><td><code>--ink</code></td><td><span class="swatch sw-ink"></span></td><td>#ECF1F8</td><td>Main text</td></tr>
@@ -47,9 +48,6 @@
               <tr><td><code>--err</code></td><td><span class="swatch sw-err"></span></td><td>#FFB2A8</td><td>Wrong when it goes out</td></tr>
               <tr><td><code>--warn</code></td><td><span class="swatch sw-warn"></span></td><td>#FAD27A</td><td>Worth a look, or a wait</td></tr>
               <tr><td><code>--ok</code></td><td><span class="swatch sw-ok"></span></td><td>#B0EC9C</td><td>Fixed, all clear</td></tr>
-              <tr><td>Hero base</td><td><span class="swatch sw-art3"></span></td><td>#0F1522</td><td>Landing page first screen only</td></tr>
-              <tr><td>Hero bar, deep</td><td><span class="swatch sw-art1"></span></td><td>#33208A</td><td>Landing page first screen only</td></tr>
-              <tr><td>Hero bar, bright</td><td><span class="swatch sw-art2"></span></td><td>#6A35CF</td><td>Landing page first screen only</td></tr>
             </tbody>
           </table>
         </section>
@@ -74,6 +72,7 @@
 
         <section id="motion" aria-labelledby="motion-title">
           <h2 id="motion-title">Motion and focus</h2>
+          <p class="muted">The landing page's one picture is a queue of soft, out-of-focus rows down each edge. One yellow and one coral row are the posts that are wrong.</p>
           <p class="muted">Motion runs on named properties, at 120 to 160ms. Nothing loops by itself except a loading spinner and the demo clip, and both calm down under reduced motion. Every control shows a 2px lavender ring on keyboard focus.</p>
           <div class="ds-demo"><span class="spinner" aria-hidden="true"></span><span class="muted small">The spinner runs only while we wait.</span></div>
         </section>

@@ -18,7 +18,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=37" />
+    <link rel="stylesheet" href="/styles.css?v=44" />
   </head>
   <body class="home">
     <div class="shell">
@@ -51,8 +51,11 @@
       <!-- Shown first, without waiting for JavaScript. Someone already connected
            skips it (boot.js). -->
       <main id="landing" class="landing">
-        <!-- The three bars are the logo's queue lines, shortening as they go. -->
-        <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
+        <!-- A queue down each edge, and two rows that are wrong: one warning, one error. -->
+        <div class="queue-art" aria-hidden="true">
+          <div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
 
         <section class="hero">
           <h2>Your posts were true when you scheduled them.</h2>
@@ -61,41 +64,39 @@
           <p class="hero-note">Free. Nothing changes in Buffer unless you choose a fix and confirm it.</p>
         </section>
 
-        <section id="demo" class="demo" aria-labelledby="demo-title">
-          <h3 id="demo-title">Scan, see what's wrong, fix it in Buffer</h3>
-          <video id="demo-video" src="/queue-guard-demo.mp4" poster="/queue-guard-demo.jpg" width="1280" height="760" autoplay muted loop playsinline preload="metadata" aria-label="Queue Guard scanning a queue, finding a sold-out sneaker, and parking that post as an Idea in Buffer."></video>
-          <p class="hint">The real app, with a sample shop's queue.</p>
+        <section id="demo" class="demo" aria-label="See it work">
+          <video id="demo-video" src="/queue-guard-demo.mp4?v=3" poster="/queue-guard-demo.jpg?v=3" width="1280" height="760" autoplay muted loop playsinline preload="metadata" aria-label="Queue Guard scanning a queue, finding a sold-out sneaker, parking that post as an Idea in Buffer, then jumping from a time on the timeline to its problem."></video>
         </section>
 
-        <section id="catches" class="band" aria-labelledby="catches-title">
+        <section id="catches" class="catches" aria-labelledby="catches-title">
           <h3 id="catches-title">What it catches</h3>
-          <ul class="rows">
-            <li><b>Sold-out products</b><span>The shop's page says it's gone, or back-ordered.</span></li>
-            <li><b>Changed prices</b><span>Your post says $18. The shop now says $24.</span></li>
-            <li><b>Cancelled or moved events</b><span>The event page says it's off, or on another day.</span></li>
-            <li><b>Dead links</b><span>Pages that 404, time out or bounce to the home page.</span></li>
-            <li><b>Dates that will have passed</b><span>"Ends Nov 30" in a post going out on Dec 2.</span></li>
-            <li><b>Duplicates and paused channels</b><span>The same post twice, or a channel that can't publish.</span></li>
-          </ul>
+          <table class="ledger">
+            <thead><tr><th scope="col">Your post says</th><th scope="col">By the time it goes out</th></tr></thead>
+            <tbody>
+              <tr><td>Grab a pair of the <mark class="error">Midnight Runner</mark> before they're gone.</td><td><span class="pill error">Sold out</span></td></tr>
+              <tr><td>Our stoneware mug, just <mark class="warning">$18</mark>.</td><td><span class="pill warning">The shop now says $24</span></td></tr>
+              <tr><td>See you at the <mark class="error">Night Owls meetup</mark> next Friday.</td><td><span class="pill error">Event cancelled</span></td></tr>
+              <tr><td>Our webinar is on <mark class="warning">Tuesday</mark>.</td><td><span class="pill warning">Moved to Thursday</span></td></tr>
+              <tr><td>The winter sale <mark class="error">ends Nov 30</mark>.</td><td><span class="pill error">Already over on Dec 2</span></td></tr>
+              <tr><td>Last few scarves: <mark class="error">harborgoods.example/scarf</mark></td><td><span class="pill error">Page gone</span></td></tr>
+              <tr><td><mark class="warning">Cosy season sorted.</mark> Our hoodie comes in four colours.</td><td><span class="pill warning">Already in your queue</span></td></tr>
+            </tbody>
+          </table>
         </section>
 
-        <section class="band" aria-labelledby="how-title">
+        <section class="story" aria-labelledby="how-title">
           <h3 id="how-title">How it works</h3>
-          <ol class="rows numbered">
-            <li><b>Connect Buffer</b><span>Sign in through Buffer. Queue Guard never sees your password.</span></li>
-            <li><b>Scan your queue</b><span>It opens every link in your posts and checks each one against the day the post goes out.</span></li>
-            <li><b>Fix what's wrong</b><span>Edit, reschedule, park as an Idea or delete. You see exactly what will change first.</span></li>
-            <li><b>Let it keep watch</b><span>Turn on the daily check, and what's new is waiting when you come back.</span></li>
+          <ol>
+            <li><time>Nov 5</time><b>You schedule a post</b><span>It's true today, and it goes out on Dec 3.</span></li>
+            <li class="bad"><time>Nov 20</time><b>The sneaker sells out</b><span>Buffer still has your post queued.</span></li>
+            <li><time>Nov 21</time><b>Queue Guard checks</b><span>It opens the link in your post and reads the shop's page.</span></li>
+            <li><time>Nov 21</time><b>You choose a fix</b><span>Edit, reschedule, park as an Idea or delete. It goes straight into Buffer.</span></li>
+            <li class="good"><time>Dec 3</time><b>Nothing false goes out</b><span>Your followers never see it.</span></li>
           </ol>
         </section>
 
-        <section class="band" aria-labelledby="promise-title">
-          <h3 id="promise-title">You stay in charge</h3>
-          <p>Queue Guard never publishes anything, and it changes nothing without your say-so. Your Buffer connection is encrypted and never reaches your browser. Disconnect at any time and everything it kept is deleted. <a href="/privacy">What we keep, and why</a>.</p>
-        </section>
-
         <section class="closing">
-          <h3>Check your queue before your followers do.</h3>
+          <h3>See what's wrong in your queue.</h3>
           <a class="btn big" href="/auth/login">Connect Buffer</a>
         </section>
       </main>
@@ -203,6 +204,8 @@
     </dialog>
 
     <div id="toast" class="toast" role="status"></div>
+
+
 
     <script src="/app.js?v=28" type="module"></script>
   </body>
