@@ -280,11 +280,13 @@ html[data-returning] body.home .home-nav { display: none; }
 @media (max-width: 899px) {
   body.home .shell { padding: 16px; }
   .landing { gap: 64px; }
-  /* Two small pieces pinned to the corners. Browser bars change a phone's height
-     a lot, and one tall picture would crop or slide behind the words. */
-  .hero-art div { width: clamp(180px, 46vw, 300px); height: auto; background-size: 100% 100%; }
-  .hero-art div:first-child { top: 66px; aspect-ratio: 290 / 270; background-image: url("/hero-phone-top.jpg"); }
-  .hero-art div:last-child { top: auto; bottom: 0; aspect-ratio: 290 / 255; background-image: url("/hero-phone-bottom.jpg"); }
+  /* The same two edges as the laptop, shrunk. The queue runs the full height of
+     each edge, one column pinned to the top and one to the bottom, so browser
+     bars never push a coloured card off screen or behind the headline. */
+  .hero-art div { width: clamp(200px, 48vw, 300px); height: auto; aspect-ratio: 567 / 2699; background-size: 100% 100%; }
+  /* Ends with the first screen, so it fades out instead of stopping in a line. */
+  .hero-art div:first-child { top: 56px; height: calc(100% - 56px); aspect-ratio: auto; background-image: url("/hero-phone-left.jpg"); background-size: 100% auto; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 140px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 140px), transparent); }
+  .hero-art div:last-child { top: auto; bottom: 0; background-image: url("/hero-phone-right.jpg"); }
   /* The line turns to run down the page. */
   .story ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .story li { padding: 0 0 24px 24px; }

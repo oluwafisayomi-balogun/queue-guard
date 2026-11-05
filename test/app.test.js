@@ -65,7 +65,7 @@ test('words are never cut in the middle, and text spans its container', async ()
 
 test('the landing picture exists and its four files are real images', async () => {
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8')
-  for (const file of ['hero-left.jpg', 'hero-right.jpg', 'hero-phone-top.jpg', 'hero-phone-bottom.jpg']) {
+  for (const file of ['hero-left.jpg', 'hero-right.jpg', 'hero-phone-left.jpg', 'hero-phone-right.jpg']) {
     assert.ok(css.includes(`url("/${file}")`), `styles.css should use ${file}`)
     const image = await readFile(new URL(`../public/${file}`, import.meta.url))
     // A JPEG starts FF D8. An empty or overwritten file would still pass a name check.
