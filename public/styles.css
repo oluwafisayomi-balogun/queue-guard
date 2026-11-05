@@ -195,7 +195,9 @@ p { margin: 0; }
 /* --------------------------------------------------------------- landing */
 
 .landing { display: grid; gap: 96px; padding-bottom: 48px; }
-.landing h3 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+.landing h3 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; letter-spacing: -0.01em; }
+/* Room above a section when the header's links jump to it. */
+#demo, #catches { scroll-margin-top: 48px; }
 
 /* The landing page: a deep navy, the hero image's own background, with fine
    film grain. Fixed, so the grain stays still as the page scrolls. */
@@ -860,6 +862,10 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .colophon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; color: var(--muted); font-size: 0.75rem; }
 .colophon nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .colophon a { color: inherit; }
+@media (max-width: 520px) {
+  .colophon { flex-direction: column; text-align: center; }
+  .colophon nav { justify-content: center; }
+}
 
 /* The 404 page: fills the screen so the footer stays at the bottom. */
 .missing { flex: 1; display: grid; gap: 16px; align-content: center; justify-items: center; text-align: center; }
