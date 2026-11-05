@@ -941,6 +941,9 @@ if (params.get('error')) {
   history.replaceState({}, '', location.pathname)
 }
 
+// A poster attribute can't vary by screen, so pick it here to match the clip the browser chose.
+$('demo-video').poster = matchMedia('(max-width: 520px)').matches ? '/queue-guard-demo-phone.jpg?v=1' : '/queue-guard-demo.jpg?v=4'
+
 // The clip loops by itself, so anyone who asked for less motion gets its first frame.
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('demo-video').pause()
 

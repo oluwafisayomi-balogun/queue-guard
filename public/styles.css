@@ -247,6 +247,8 @@ html[data-returning] body.home .home-nav { display: none; }
 
 .demo { display: grid; }
 .demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+/* The phone clip is taller; reserve its shape so the page doesn't jump when it loads. */
+@media (max-width: 520px) { .demo video { aspect-ratio: 390 / 666; } }
 
 /* What it catches: the post's own words beside what's true by then. */
 .catches { display: grid; gap: 16px; }
@@ -283,10 +285,9 @@ html[data-returning] body.home .home-nav { display: none; }
   /* The same two edges as the laptop, shrunk. The queue runs the full height of
      each edge, one column pinned to the top and one to the bottom, so browser
      bars never push a coloured card off screen or behind the headline. */
-  .hero-art div { width: clamp(200px, 48vw, 300px); height: auto; aspect-ratio: 567 / 2699; background-size: 100% 100%; }
-  /* Ends with the first screen, so it fades out instead of stopping in a line. */
-  .hero-art div:first-child { top: 56px; height: calc(100% - 56px); aspect-ratio: auto; background-image: url("/hero-phone-left.jpg"); background-size: 100% auto; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 140px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 140px), transparent); }
-  .hero-art div:last-child { top: auto; bottom: 0; background-image: url("/hero-phone-right.jpg"); }
+  /* Fisayo's picture, whole and uncut: full width, a little above the middle of the first screen. */
+  .hero-art { background: url("/hero-phone.jpg") center 25% / 100% auto no-repeat; }
+  .hero-art div { display: none; }
   /* The line turns to run down the page. */
   .story ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .story li { padding: 0 0 24px 24px; }

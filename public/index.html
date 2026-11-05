@@ -18,7 +18,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=53" />
+    <link rel="stylesheet" href="/styles.css?v=57" />
   </head>
   <body class="home">
     <div class="shell">
@@ -58,11 +58,14 @@
           <h2>Your posts were true when you scheduled them.</h2>
           <p class="lede">Then the sneaker sold out, the meetup got cancelled and the link broke. Buffer schedules your posts. Queue Guard makes sure they're still true when they go out.</p>
           <a class="btn big" href="/auth/login">Connect Buffer</a>
-          <p class="hero-note">Free. Nothing changes in Buffer unless you choose a fix and confirm it.</p>
+          <p class="hero-note">Nothing changes in Buffer unless you choose a fix and confirm it.</p>
         </section>
 
         <section id="demo" class="demo" aria-label="See it work">
-          <video id="demo-video" src="/queue-guard-demo.mp4?v=3" poster="/queue-guard-demo.jpg?v=3" width="1280" height="760" autoplay muted loop playsinline preload="metadata" aria-label="Queue Guard scanning a queue, finding a sold-out sneaker, parking that post as an Idea in Buffer, then jumping from a time on the timeline to its problem."></video>
+          <video id="demo-video" width="1280" height="760" autoplay muted loop playsinline preload="metadata" aria-label="Queue Guard scanning a queue and finding 8 problems. A time on the timeline jumps to a post about a sale that will be over, and that post moves to an earlier date. A mug post's price then changes from $18 to $24.">
+            <source media="(max-width: 520px)" src="/queue-guard-demo-phone.mp4?v=1" type="video/mp4" />
+            <source src="/queue-guard-demo.mp4?v=4" type="video/mp4" />
+          </video>
         </section>
 
         <section id="catches" class="catches" aria-labelledby="catches-title">
@@ -204,6 +207,6 @@
 
 
 
-    <script src="/app.js?v=28" type="module"></script>
+    <script src="/app.js?v=29" type="module"></script>
   </body>
 </html>
