@@ -22,7 +22,7 @@
 .ds-table code, .ds-main code { font-size: 0.85em; }
 
 .swatch { display: block; width: 40px; height: 24px; border-radius: 4px; border: 1px solid var(--line); }
-.sw-landing { background: #1b2533; } .sw-bg { background: var(--bg); } .sw-card { background: var(--card); } .sw-sunk { background: var(--sunk); }
+.sw-landing { background: #061321; } .sw-bg { background: var(--bg); } .sw-card { background: var(--card); } .sw-sunk { background: var(--sunk); }
 .sw-ink { background: var(--ink); } .sw-muted { background: var(--muted); } .sw-line { background: var(--line); }
 .sw-accent { background: var(--accent); } .sw-ok { background: var(--ok); } .sw-warn { background: var(--warn); }
 .sw-err { background: var(--err); }

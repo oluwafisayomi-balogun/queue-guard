@@ -197,9 +197,9 @@ p { margin: 0; }
 .landing { display: grid; gap: 96px; padding-bottom: 48px; }
 .landing h3 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
 
-/* The landing page: a darker navy with fine film grain, a little richer than
-   flat colour. Fixed, so the grain stays still as the page scrolls. */
-body.home { background: #1b2533; }
+/* The landing page: a deep navy, the hero image's own background, with fine
+   film grain. Fixed, so the grain stays still as the page scrolls. */
+body.home { background: #061321; }
 body.home::before {
   content: "";
   position: fixed;
