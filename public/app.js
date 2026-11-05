@@ -27,7 +27,7 @@ const spinner = () => h('span', { class: 'spinner', 'aria-hidden': 'true' })
 
 // newIds: problems that turned up since the last visit (watch mode). Only the
 // page load reports them, so they're kept here for as long as the page is open.
-const state = { session: null, data: null, filter: 'all', windowStart: null, newIds: new Set(), newsClosed: false }
+const state = { session: null, data: null, filter: 'all', windowStart: null, newIds: new Set(), newsClosed: false, reconnecting: false }
 
 /* ------------------------------------------------------------------ api */
 
@@ -35,15 +35,64 @@ async function api(path, { method = 'GET', body } = {}) {
   const headers = { 'Content-Type': 'application/json' }
   // Every change carries the session's CSRF token (lib/csrf.js).
   if (method !== 'GET' && state.session?.csrfToken) headers['X-CSRF-Token'] = state.session.csrfToken
-  const res = await fetch(path, { method, headers, body: body && JSON.stringify(body) })
+  let res
+  try {
+    res = await fetch(path, { method, headers, body: body && JSON.stringify(body) })
+  } catch {
+    // No status: we never heard back, so nothing can be said about a change.
+    throw new Error("Can't reach Queue Guard. Check your connection and try again.")
+  }
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw Object.assign(new Error(json.error || `Request failed (${res.status})`), { status: res.status })
-  return json
+  if (res.ok) return json
+  // The connection to Buffer has gone. Every other button would fail the same
+  // way, so say it once and offer the way back.
+  if (res.status === 401 && state.session?.connected) showReconnect(json.error)
+  throw Object.assign(new Error(json.error || 'Queue Guard hit a problem on its side. Please try again in a minute.'), { status: res.status })
 }
 
-function showError(message) {
+// A wait isn't a failure, so a quota message is calm, not red.
+function showError(message, { calm = false } = {}) {
+  if (state.reconnecting) return
   $('banner').textContent = message || ''
   $('banner').hidden = !message
+  $('banner').classList.toggle('calm', calm)
+}
+
+const showFailure = (err) => showError(err.message, { calm: err.status === 429 })
+
+// Which screen is showing, and the hint boot.js reads on the next visit.
+function remember(connected) {
+  try {
+    if (connected) localStorage.setItem('qg-connected', '1')
+    else localStorage.removeItem('qg-connected')
+  } catch {
+    // Only a hint: without storage the landing page shows for a moment.
+  }
+}
+
+function leaveBoot() {
+  delete document.documentElement.dataset.returning
+  $('boot').hidden = true
+}
+
+function showLanding() {
+  remember(false)
+  leaveBoot()
+}
+
+function showReconnect(message) {
+  showError('')
+  state.reconnecting = true
+  remember(false)
+  leaveBoot()
+  for (const open of document.querySelectorAll('dialog[open]')) open.close()
+  $('app').hidden = true
+  $('who').hidden = true
+  $('landing').hidden = true
+  $('news').hidden = true
+  document.body.classList.remove('dashboard', 'home')
+  if (message) $('reconnect-text').textContent = message
+  $('reconnect').hidden = false
 }
 
 /* ------------------------------------------------------------- formatting */
@@ -136,6 +185,7 @@ function render() {
   $('tab-count').textContent = state.data.scan ? String(state.data.issues.length) : ''
   renderNews()
   renderWatch()
+  renderFilters()
   renderSummary()
   renderIssues()
   renderTimeline()
@@ -145,7 +195,7 @@ function render() {
 function renderSummary() {
   const { scan } = state.data
   const { errors, warnings } = counts()
-  const tile = (label, value, tone, note) => h('div', { class: `tile ${tone || ''}` }, h('dt', {}, label), h('dd', {}, String(value)), note ? h('span', { class: 'tile-note' }, note) : null)
+  const tile = (label, value, tone, note) => h('div', { class: `tile ${tone || ''}` }, h('dt', {}, label), h('dd', {}, String(value), note ? h('span', { class: 'tile-note' }, note) : null))
   fill($('summary'),
     tile('Errors', scan ? errors : '–', scan && errors ? 'err' : '', 'wrong when they go out'),
     tile('Warnings', scan ? warnings : '–', scan && warnings ? 'warn' : '', 'worth a look'),
@@ -168,13 +218,14 @@ function renderScanMeta() {
 // Issues grouped by post. Errors first; within each, channel problems first
 // (they hold up every post on the channel), then the soonest post.
 function renderIssues() {
-  const { scan, issues, posts } = state.data
+  const { scan, issues, hidden, posts, channels } = state.data
   const box = $('issues')
   if (!scan) {
     fill(box, empty('Run your first scan', 'Queue Guard reads your queue, opens every link in it and checks the dates in each post against when it goes out.'))
     return
   }
-  const shown = issues.filter((issue) => state.filter === 'all' || issue.severity === state.filter)
+  const showingHidden = state.filter === 'hidden'
+  const shown = showingHidden ? hidden : issues.filter((issue) => state.filter === 'all' || issue.severity === state.filter)
   const groups = new Map()
   for (const issue of shown) {
     if (!groups.has(issue.post_id)) groups.set(issue.post_id, [])
@@ -186,27 +237,53 @@ function renderIssues() {
     return rank(a, x) - rank(b, y) || String(postById.get(a)?.dueAt).localeCompare(String(postById.get(b)?.dueAt))
   })
 
-  const children = ordered.map(([postId, list]) => (postId.startsWith('channel:') ? channelCard(list) : postCard(postById.get(postId), postId, list)))
-  if (scan.unchecked?.length) children.push(uncheckedCard(scan.unchecked))
+  const children = ordered.map(([postId, list]) => (postId.startsWith('channel:') ? channelCard(list, showingHidden) : postCard(postById.get(postId), postId, list, showingHidden)))
+  if (scan.unchecked?.length && !showingHidden) children.push(uncheckedCard(scan.unchecked))
   if (!ordered.length) {
-    children.unshift(issues.length
-      ? empty('Nothing here', 'No problems of this kind. Try another filter.')
-      : empty('All clear', `Nothing in your ${plural(scan.postsSeen, 'queued post')} will be wrong when it goes out. Scan again before a busy week.`, 'ok'))
+    if (!channels.length) children.unshift(empty('No channels yet', 'Your Buffer account has no channels, so there is nothing to check. Connect one in Buffer, schedule a post, then scan again.'))
+    else if (!scan.postsSeen) children.unshift(emptyQueue())
+    else if (issues.length) children.unshift(empty('Nothing here', 'No problems of this kind. Try another filter.'))
+    else if (scan.unchecked?.length) children.unshift(empty('Nothing wrong so far', `No problems in your ${plural(scan.postsSeen, 'queued post')}, but ${plural(scan.unchecked.length, 'link')} couldn't be checked. See below.`))
+    else children.unshift(empty('All clear', `Nothing in your ${plural(scan.postsSeen, 'queued post')} will be wrong when it goes out. Scan again before a busy week.`, 'ok'))
   }
   fill(box, children)
+}
+
+// A new Buffer account has nothing to find. Rather than a dead end, offer a
+// way to see a problem turn up, using our fictional shop.
+function emptyQueue() {
+  const url = `${location.origin}/demo/shop/midnight-runner`
+  const copy = h('button', {
+    type: 'button',
+    class: 'btn small quiet',
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(url)
+        toast('Link copied')
+      } catch {
+        toast('Select the link and copy it')
+      }
+    },
+  }, 'Copy link')
+  return h('div', { class: 'empty' },
+    h('p', { class: 'empty-title' }, 'Your queue is empty'),
+    h('p', {}, 'Nothing is scheduled, so there is nothing to check yet.'),
+    h('div', { class: 'try' },
+      h('p', {}, 'Want to see a problem turn up? Schedule a post in Buffer, a few weeks ahead, with this link to our fictional sold-out sneaker. Then scan again, and delete the post when you\'re done.'),
+      h('p', { class: 'try-link' }, h('code', {}, url), copy)))
 }
 
 function empty(title, text, tone) {
   return h('div', { class: `empty ${tone || ''}` }, h('p', { class: 'empty-title' }, title), h('p', {}, text))
 }
 
-function issueRow(issue, { fixable }) {
+function issueRow(issue, { fixable, hidden }) {
   return h('li', { class: 'issue' },
     severityPill(issue.severity),
     h('div', { class: 'issue-main' },
       h('p', { class: 'issue-title' }, state.newIds.has(issue.id) ? h('span', { class: 'new' }, 'New') : null, issue.title),
       evidenceLine(issue)),
-    issueActions(issue, fixable),
+    hidden ? h('div', { class: 'issue-actions' }, h('button', { type: 'button', class: 'btn small quiet', onclick: () => restore(issue) }, 'Bring back')) : issueActions(issue, fixable),
   )
 }
 
@@ -218,33 +295,49 @@ function issueActions(issue, fixable) {
     h('button', { type: 'button', class: 'link small', onclick: () => askDismiss(issue) }, 'Dismiss'))
 }
 
-// A small box over the page: one stray click mustn't hide a real problem.
+// A small box over the page, for the two steps a stray click mustn't take.
 const confirmBox = $('confirm')
-let pendingDismiss = null
+let pendingYes = null
+
+function ask({ title, quote, note, no, yes, onYes }) {
+  pendingYes = onYes
+  $('confirm-title').textContent = title
+  $('confirm-issue').textContent = quote || ''
+  $('confirm-issue').hidden = !quote
+  $('confirm-note').textContent = note
+  $('confirm-keep').textContent = no
+  $('confirm-hide').textContent = yes
+  // The box itself takes the focus (autofocus in the HTML), not a button: no
+  // ring on the safe choice, and a stray Enter does nothing.
+  confirmBox.showModal()
+}
 
 function askDismiss(issue) {
-  pendingDismiss = issue
-  $('confirm-issue').textContent = issue.title
-  // The box itself takes the focus (autofocus in the HTML), not a button: no
-  // ring on "Keep it", and a stray Enter does nothing.
-  confirmBox.showModal()
+  ask({
+    title: 'Hide this problem?',
+    quote: issue.title,
+    note: "Queue Guard won't flag it again, even after a new scan. You can bring it back from the Hidden filter.",
+    no: 'Keep it',
+    yes: 'Hide it',
+    onYes: () => dismiss(issue),
+  })
 }
 
 $('confirm-keep').addEventListener('click', () => confirmBox.close())
 $('confirm-hide').addEventListener('click', () => {
-  const issue = pendingDismiss
+  const yes = pendingYes
   confirmBox.close()
-  if (issue) dismiss(issue)
+  if (yes) yes()
 })
-confirmBox.addEventListener('close', () => { pendingDismiss = null })
+confirmBox.addEventListener('close', () => { pendingYes = null })
 
 function channelBadge(serviceName) {
   return h('span', { class: 'network' }, service(serviceName))
 }
 
-function postCard(post, postId, issues) {
+function postCard(post, postId, issues, hidden = false) {
   const channel = channelOf(post?.channelId || issues[0].channel_id)
-  const card = h('article', { class: 'post fixable', id: `post-${postId}` },
+  const card = h('article', { class: `post ${hidden ? '' : 'fixable'}`, id: `post-${postId}` },
     h('header', { class: 'post-head' },
       channelBadge(channel?.service || post?.service),
       channel?.name ? h('span', { class: 'sep', 'aria-hidden': 'true' }, '·') : null,
@@ -253,8 +346,9 @@ function postCard(post, postId, issues) {
         ? post.status === 'error' ? `Failed · was due ${when(post.dueAt, channel?.timezone)}` : `Goes out ${when(post.dueAt, channel?.timezone)} · ${until(post.dueAt)}`
         : '')),
     post ? h('p', { class: 'post-text' }, post.preview) : null,
-    h('ul', { class: 'issue-list' }, issues.map((issue) => issueRow(issue, { fixable: true }))),
+    h('ul', { class: 'issue-list' }, issues.map((issue) => issueRow(issue, { fixable: true, hidden }))),
   )
+  if (hidden) return card
   // A click anywhere on the card opens the fix for its worst problem. Links
   // and buttons inside keep their own job. Keyboard users have the Fix button.
   card.addEventListener('click', (event) => {
@@ -264,7 +358,7 @@ function postCard(post, postId, issues) {
   return card
 }
 
-function channelCard(issues) {
+function channelCard(issues, hidden = false) {
   const channel = channelOf(issues[0].channel_id)
   return h('article', { class: 'post channel-issue' },
     h('header', { class: 'post-head' },
@@ -272,7 +366,7 @@ function channelCard(issues) {
       h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'),
       h('span', { class: 'post-channel' }, channel?.name || 'Channel'),
       h('span', { class: 'post-when' }, 'The whole channel · fix it in Buffer')),
-    h('ul', { class: 'issue-list' }, issues.map((issue) => issueRow(issue, { fixable: false }))),
+    h('ul', { class: 'issue-list' }, issues.map((issue) => issueRow(issue, { fixable: false, hidden }))),
   )
 }
 
@@ -360,7 +454,7 @@ function focusPost(postId) {
   }
   setTab('issues')
   card.classList.remove('flash')
-  card.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
   // Highlight once the scroll has finished, so the whole highlight is seen
   // even when the card was far away. "Finished" = the card hasn't moved for
   // a few frames (works for the panel's scroll and the page's, in every
@@ -386,7 +480,7 @@ function shiftWindow(days) {
 
 /* --------------------------------------------------------------- activity */
 
-const ACTION = { edit_text: 'Edited text', reschedule: 'Rescheduled', park_idea: 'Saved as Idea', park_delete: 'Removed from queue', delete: 'Deleted', dismiss: 'Dismissed' }
+const ACTION = { edit_text: 'Edited text', reschedule: 'Rescheduled', park_idea: 'Saved as Idea', park_delete: 'Removed from queue', delete: 'Deleted', dismiss: 'Hidden', restore: 'Brought back' }
 
 function renderActivity() {
   const { actions } = state.data
@@ -418,7 +512,7 @@ const FIXES = {
 }
 
 function loading(text) {
-  fill(fixBody, h('div', { class: 'loading' }, spinner(), h('p', {}, text)))
+  fill(fixBody, h('div', { class: 'loading', role: 'status' }, spinner(), h('p', {}, text)))
 }
 
 async function openFix(issue) {
@@ -438,9 +532,15 @@ async function openFix(issue) {
     chooseStep()
   } catch (err) {
     if (err.status === 410) await refresh()
-    fill(fixBody, h('p', { class: 'result bad' }, err.message), closeRow())
+    const tone = err.status === 429 ? 'warn' : 'bad'
+    fill(fixBody, h('p', { class: `result ${tone}`, role: 'alert' }, err.message), closeRow())
+    focusDone()
   }
 }
+
+// The buttons of the last step were just replaced, which drops the keyboard
+// focus; put it somewhere useful inside the window.
+const focusDone = () => fixBody.querySelector('.dlg-actions .btn')?.focus()
 
 function closeRow(label = 'Close') {
   return h('div', { class: 'dlg-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, label))
@@ -590,9 +690,24 @@ async function applyStep(button, back) {
     setData(data)
     resultStep(result)
   } catch (err) {
-    // Refused before anything was sent: say so plainly.
-    fill(fixBody, h('p', { class: 'result bad' }, err.message), h('p', { class: 'muted small' }, 'Nothing was sent to Buffer.'), closeRow())
+    fill(fixBody, ...failedApply(err), closeRow())
+    focusDone()
+    // If a write did go out, the activity log may show it.
+    if (!(err.status < 500)) refresh().catch(() => {})
   }
+}
+
+// Only a refusal from our own server proves nothing was sent. If the answer
+// never reached the page (a dropped connection, a 5xx, a timeout), the write
+// may have gone through, and "nothing was sent" would invite a double post.
+function failedApply(err) {
+  if (!(err.status < 500)) {
+    return [h('p', { class: 'result warn', role: 'alert' }, "Queue Guard couldn't tell whether this change was saved."),
+      h('p', { class: 'muted small' }, 'Check the post in Buffer before trying again.')]
+  }
+  // 409 is "already sent": saying nothing was sent would contradict it.
+  return [h('p', { class: `result ${err.status === 429 ? 'warn' : 'bad'}`, role: 'alert' }, err.message),
+    err.status === 409 ? null : h('p', { class: 'muted small' }, 'Nothing was sent to Buffer.')]
 }
 
 const OUTCOME = {
@@ -609,7 +724,7 @@ function resultStep(result) {
   const change = (label, a, b) => `${label} ${a}${a === b ? '' : ` → ${b}`}`
   $('fix-title').textContent = heading
   fill(fixBody,
-    h('p', { class: `result ${tone}` }, result.message),
+    h('p', { class: `result ${tone}`, role: 'alert' }, result.message),
     result.remaining?.length
       ? h('div', { class: 'still' }, h('p', { class: 'small' }, h('b', {}, 'Still flagged on this post:')),
         h('ul', {}, result.remaining.map((title) => h('li', {}, title))),
@@ -619,35 +734,60 @@ function resultStep(result) {
     h('p', { class: 'muted small' }, "It's in the activity log."),
     closeRow('Done'),
   )
+  focusDone()
 }
 
 // Dismiss shows at once, then saves. If saving fails, the problem comes back.
 async function dismiss(issue) {
   const previous = state.data
   setData({ ...state.data, issues: state.data.issues.filter((other) => other.id !== issue.id) })
-  toast("Hidden. Queue Guard won't flag it again.")
+  keepFocus()
+  toast('Hidden. You can bring it back from the Hidden filter.')
   try {
     const { result: _result, ...data } = await api(`/api/issues/${issue.id}/dismiss`, { method: 'POST' })
     setData(data)
   } catch (err) {
     setData(previous)
-    showError(`Couldn't dismiss it: ${err.message}`)
+    showError(`Couldn't hide it: ${err.message}`)
   }
+  keepFocus()
+}
+
+async function restore(issue) {
+  try {
+    const { result: _result, ...data } = await api(`/api/issues/${issue.id}/restore`, { method: 'POST' })
+    setData(data)
+    toast('Back on the list.')
+  } catch (err) {
+    showError(`Couldn't bring it back: ${err.message}`)
+  }
+  keepFocus()
+}
+
+// Redrawing the list removes the button that had the focus. Keyboard and
+// screen-reader users would land at the top of the page; keep them in the list.
+// A button in a dialog that just closed counts too: the browser only moves the
+// focus off it after the close event.
+function keepFocus() {
+  const focused = document.activeElement
+  const lost = focused === document.body || focused?.closest('dialog:not([open])')
+  if (lost && !$('app').hidden) $('issues').focus({ preventScroll: true })
 }
 
 $('fix-close').addEventListener('click', () => dialog.close())
-dialog.addEventListener('close', () => { current = null })
+dialog.addEventListener('close', () => {
+  current = null
+  keepFocus()
+})
 
 /* ------------------------------------------------------------ the page */
 
 
 let toastTimer
 function toast(message) {
-  let element = $('toast')
-  if (!element) {
-    element = h('div', { id: 'toast', class: 'toast', role: 'status' })
-    document.body.append(element)
-  }
+  // In the HTML from the start: screen readers only announce a live region
+  // that already existed when its text changed.
+  const element = $('toast')
   element.textContent = message
   element.classList.add('show')
   clearTimeout(toastTimer)
@@ -696,7 +836,7 @@ $('watch').addEventListener('change', async () => {
       ? 'Daily check on. Queue Guard will scan your queue once a day and show what\'s new when you come back.'
       : 'Daily check off.')
   } catch (err) {
-    showError(err.message)
+    showFailure(err)
   } finally {
     input.disabled = false
     renderWatch()
@@ -712,7 +852,9 @@ async function refresh() {
 function setTab(tab) {
   $('app').dataset.tab = tab
   for (const button of document.querySelectorAll('#tabs [role="tab"]')) {
-    button.setAttribute('aria-selected', String(button.dataset.tab === tab))
+    const selected = button.dataset.tab === tab
+    button.setAttribute('aria-selected', String(selected))
+    button.tabIndex = selected ? 0 : -1
   }
 }
 
@@ -721,9 +863,29 @@ $('tabs').addEventListener('click', (event) => {
   if (button) setTab(button.dataset.tab)
 })
 
+// The keyboard pattern people expect from tabs: one Tab stop, arrows inside.
+$('tabs').addEventListener('keydown', (event) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  const tabs = [...document.querySelectorAll('#tabs [role="tab"]')]
+  const next = tabs[(tabs.indexOf(event.target.closest('[role="tab"]')) + step + tabs.length) % tabs.length]
+  setTab(next.dataset.tab)
+  next.focus()
+})
+
+function renderFilters() {
+  const count = state.data.hidden?.length ?? 0
+  // The last hidden problem came back, so there's nothing left to look at.
+  if (!count && state.filter === 'hidden') state.filter = 'all'
+  $('chip-hidden').hidden = !count
+  $('chip-hidden').textContent = `Hidden ${count}`
+  for (const chip of document.querySelectorAll('#filters .chip')) chip.setAttribute('aria-pressed', String(chip.dataset.filter === state.filter))
+}
+
 function setFilter(filter) {
   state.filter = filter
-  for (const chip of document.querySelectorAll('#filters .chip')) chip.setAttribute('aria-pressed', String(chip.dataset.filter === filter))
+  renderFilters()
   renderIssues()
 }
 
@@ -745,7 +907,7 @@ $('scan').addEventListener('click', async () => {
     setData(data)
     toast(`Scanned ${plural(scanned.postsSeen, 'post')}`)
   } catch (err) {
-    showError(err.message)
+    showFailure(err)
     renderScanMeta()
   } finally {
     button.disabled = false
@@ -753,9 +915,23 @@ $('scan').addEventListener('click', async () => {
   }
 })
 
-$('logout').addEventListener('click', async () => {
-  await api('/auth/logout', { method: 'POST' }).catch(() => {})
-  location.reload()
+$('logout').addEventListener('click', () => {
+  ask({
+    title: 'Disconnect from Buffer?',
+    note: 'This deletes everything Queue Guard keeps about you: scans, problems and the activity log. Your posts in Buffer stay as they are.',
+    no: 'Stay connected',
+    yes: 'Disconnect',
+    onYes: async () => {
+      // Only say it's gone if it is: this is the promise on the privacy page.
+      try {
+        await api('/auth/logout', { method: 'POST' })
+        remember(false)
+        location.reload()
+      } catch (err) {
+        showError(`Couldn't disconnect: ${err.message}`)
+      }
+    },
+  })
 })
 
 // An OAuth error that came back on the redirect: show it, then clean the URL.
@@ -768,20 +944,31 @@ if (params.get('error')) {
 async function start() {
   state.session = await api('/api/session')
   if (!state.session.connected) {
-    $('connect').hidden = false
+    if (state.session.reconnect) showReconnect()
+    else showLanding()
     return
   }
+  remember(true)
+  leaveBoot()
   const { account } = state.session
   $('account').textContent = account.name || account.email
   $('who').hidden = false
+  $('landing').hidden = true
   $('app').hidden = false
+  document.body.classList.remove('home')
   document.body.classList.add('dashboard')
   await refresh()
-  // Keep "checked 4 min ago" honest without reloading anything.
-  setInterval(() => state.data && render(), 60_000)
+  // Keep "4 min ago" honest. Only the lines that say it: redrawing the issue
+  // list would close what's open and take the keyboard focus off its button.
+  setInterval(() => {
+    if (!state.data) return
+    renderScanMeta()
+    renderActivity()
+    renderNews()
+  }, 60_000)
 }
 
 start().catch((err) => {
-  showError(err.message)
-  if (!state.session?.connected) $('connect').hidden = false
+  showFailure(err)
+  if (!state.session?.connected) showLanding()
 })

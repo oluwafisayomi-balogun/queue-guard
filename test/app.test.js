@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+process.env.BUFFER_CLIENT_ID = 'test-client'
+process.env.SESSION_SECRET = 'a'.repeat(32)
+process.env.REDIRECT_URI = 'https://example.test/callback'
+
+const { default: app } = await import('../lib/app.js')
+const { waitLabel } = await import('../lib/quota.js')
+const { SECURITY_HEADERS } = await import('../lib/headers.js')
+
+let server
+let base
+
+test.before(async () => {
+  await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve) })
+  base = `http://127.0.0.1:${server.address().port}`
+})
+test.after(() => server.close())
+
+const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'))
+
+test('every page and API answer carries the security headers, and Vercel sends the same ones for static files', async () => {
+  const [rule] = vercel.headers
+  assert.equal(rule.source, '/(.*)')
+  assert.deepEqual(rule.headers, SECURITY_HEADERS)
+  for (const path of ['/', '/privacy', '/api/session']) {
+    const res = await fetch(`${base}${path}`)
+    for (const { key, value } of SECURITY_HEADERS) assert.equal(res.headers.get(key), value, `${path}: ${key}`)
+    assert.equal(res.headers.get('X-Powered-By'), null)
+  }
+})
+
+test('the content policy allows only our own scripts and blocks framing', () => {
+  const policy = vercel.headers[0].headers.find(({ key }) => key === 'Content-Security-Policy').value
+  assert.match(policy, /script-src 'self'(;|$)/)
+  assert.match(policy, /frame-ancestors 'none'/)
+  assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/)
+})
+
+test('the page has no inline script or style attribute the policy would block', async () => {
+  for (const file of ['index.html', 'privacy.html']) {
+    const html = await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8')
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/)
+    assert.doesNotMatch(html, /\sstyle="/)
+  }
+})
+
+test('a body we cannot read is a 400, not a 500', async () => {
+  const res = await fetch(`${base}/api/scan`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{not json' })
+  assert.equal(res.status, 400)
+  assert.deepEqual(await res.json(), { error: 'That request could not be read.' })
+})
+
+test('a visitor with no session is simply not connected', async () => {
+  const res = await fetch(`${base}/api/session`)
+  const body = await res.json()
+  assert.equal(body.connected, false)
+  assert.equal(body.reconnect, false)
+})
+
+test('a wait reads in minutes, then hours', () => {
+  assert.equal(waitLabel(30), '1 min')
+  assert.equal(waitLabel(600), '10 min')
+  assert.equal(waitLabel(3600), 'about 1 h')
+  assert.equal(waitLabel(13_210), 'about 4 h')
+})

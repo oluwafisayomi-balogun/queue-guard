@@ -5,25 +5,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Queue Guard</title>
+    <title>Queue Guard: keep your Buffer queue true</title>
+    <meta name="description" content="Buffer schedules your posts. Queue Guard makes sure they're still true when they go out: sold-out products, moved events, dead links and passed dates, caught before they publish." />
+    <meta property="og:title" content="Queue Guard" />
+    <meta property="og:description" content="Buffer schedules your posts. Queue Guard makes sure they're still true when they go out." />
+    <meta name="theme-color" content="#222e3e" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <script src="/boot.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=35" />
+    <link rel="stylesheet" href="/styles.css?v=36" />
   </head>
-  <body>
+  <body class="home">
     <div class="shell">
       <header class="top">
         <div class="brand">
-          <div class="mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M4 7h16" /><path d="M4 12h10" /><path d="M4 17h6" />
-            </svg>
-          </div>
+          <img class="mark" src="/logo.svg" alt="" width="36" height="36" />
           <div>
             <h1>Queue Guard</h1>
             <p class="sub">Buffer schedules your posts. Queue Guard makes sure they are still true when they go out.</p>
@@ -42,12 +43,88 @@
         <button id="news-close" class="link small" type="button">Got it</button>
       </div>
 
-      <section id="connect" class="connect card" hidden>
-        <h2>Connect your account</h2>
-        <p>Queue Guard reads your Buffer queue, opens every link in it, and flags posts that will be wrong by the time they go out: a sold-out product, a moved event, a dead link, a date that has passed.</p>
-        <p class="hint">Nothing changes in Buffer unless you choose a fix and confirm it.</p>
+      <!-- Shown first, without waiting for JavaScript. Someone already connected
+           skips it (boot.js). The sample cards use the app's own styles, and their
+           titles are the wording the checks really produce. -->
+      <main id="landing" class="landing">
+        <section class="hero">
+          <div class="hero-copy">
+            <h2>Your posts were true when you scheduled them.</h2>
+            <p class="lede">Then the sneaker sold out, the meetup got cancelled and the link broke. Buffer schedules your posts. Queue Guard makes sure they're still true when they go out.</p>
+            <a class="btn big" href="/auth/login">Connect Buffer</a>
+            <p class="hint">Free. Nothing changes in Buffer unless you choose a fix and confirm it.</p>
+          </div>
+          <div class="sample" role="img" aria-label="Two sample problems as Queue Guard shows them: a post promoting a sneaker that has sold out, and a post about a meetup that has been cancelled.">
+            <article class="post" aria-hidden="true">
+              <header class="post-head">
+                <span class="network">Instagram</span>
+                <span class="post-when">Goes out Thu 3 Dec, 10:00</span>
+              </header>
+              <p class="post-text">Back in black: the Midnight Runner sneaker is here. Grab a pair before they're gone.</p>
+              <div class="issue">
+                <span class="pill error">Error</span>
+                <div class="issue-main">
+                  <p class="issue-title">Midnight Runner is sold out</p>
+                  <p class="evidence">We opened the shop's page</p>
+                </div>
+                <span class="btn small quiet">Fix</span>
+              </div>
+            </article>
+            <article class="post" aria-hidden="true">
+              <header class="post-head">
+                <span class="network">Bluesky</span>
+                <span class="post-when">Goes out Sat 12 Dec, 18:00</span>
+              </header>
+              <p class="post-text">The Night Owls meetup is back next Friday. Bring a friend!</p>
+              <div class="issue">
+                <span class="pill error">Error</span>
+                <div class="issue-main">
+                  <p class="issue-title">Night Owls meetup has been cancelled</p>
+                  <p class="evidence">We opened the event page</p>
+                </div>
+                <span class="btn small quiet">Fix</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section aria-labelledby="catches-title">
+          <h3 id="catches-title">What it catches</h3>
+          <ul class="catches">
+            <li><b>Sold-out products</b><span>The shop's page says it's gone, or back-ordered.</span></li>
+            <li><b>Changed prices</b><span>Your post says $18. The shop now says $24.</span></li>
+            <li><b>Cancelled or moved events</b><span>Checked against the event page, not your memory.</span></li>
+            <li><b>Dead links</b><span>Pages that 404, time out or bounce to the home page.</span></li>
+            <li><b>Dates that will have passed</b><span>"Ends Nov 30" in a post going out on Dec 2.</span></li>
+            <li><b>Duplicates and paused channels</b><span>The same post twice, or a channel that can't publish.</span></li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="how-title">
+          <h3 id="how-title">How it works</h3>
+          <ol class="steps">
+            <li><b>Connect Buffer</b><span>Sign in through Buffer. Queue Guard never sees your password.</span></li>
+            <li><b>Scan your queue</b><span>It opens every link in your posts and checks each one against the day the post goes out.</span></li>
+            <li><b>Fix what's wrong</b><span>Edit, reschedule, park as an Idea or delete. You see exactly what will change first. Or let it check daily.</span></li>
+          </ol>
+        </section>
+
+        <section class="promise" aria-labelledby="promise-title">
+          <h3 id="promise-title">You stay in charge</h3>
+          <p>Queue Guard never publishes anything, and it changes nothing without your say-so. Your Buffer connection is encrypted and never reaches your browser. Disconnect at any time and everything it kept is deleted. <a href="/privacy">What we keep, and why</a>.</p>
+        </section>
+      </main>
+
+      <!-- The connection ended while signed in. Not the landing page: this person
+           already knows what Queue Guard is. -->
+      <section id="reconnect" class="connect card" hidden>
+        <h2>Connect Buffer again</h2>
+        <p id="reconnect-text">Your Buffer connection has ended.</p>
+        <p class="hint">Your hidden problems and daily check setting are still here.</p>
         <a class="btn" href="/auth/login">Connect Buffer</a>
       </section>
+
+      <p id="boot" class="boot" role="status"><span class="spinner" aria-hidden="true"></span>Opening your dashboard…</p>
 
       <main id="app" class="app" data-tab="issues" hidden>
         <section class="bar card" aria-label="Queue health">
@@ -55,15 +132,15 @@
           <div class="scan">
             <button id="scan" class="btn" type="button">Scan queue</button>
             <!-- Phones only: the same text as beside "Issues", which is hidden there. -->
-            <p id="scan-meta-bar" class="meta meta-bar" aria-live="polite"></p>
+            <p id="scan-meta-bar" class="meta meta-bar"></p>
           </div>
         </section>
 
         <!-- Phones only: one section at a time. Laptops show all three. -->
         <div id="tabs" class="tabs" role="tablist" aria-label="Sections">
           <button type="button" role="tab" data-tab="issues" aria-controls="pane-issues" aria-selected="true">Issues <span id="tab-count" class="tab-count"></span></button>
-          <button type="button" role="tab" data-tab="timeline" aria-controls="pane-timeline" aria-selected="false">Timeline</button>
-          <button type="button" role="tab" data-tab="activity" aria-controls="pane-activity" aria-selected="false">Activity</button>
+          <button type="button" role="tab" data-tab="timeline" aria-controls="pane-timeline" aria-selected="false" tabindex="-1">Timeline</button>
+          <button type="button" role="tab" data-tab="activity" aria-controls="pane-activity" aria-selected="false" tabindex="-1">Activity</button>
         </div>
 
         <div class="panes">
@@ -72,15 +149,16 @@
               <div class="head-title">
                 <h2 id="issues-title">Issues</h2>
                 <span class="sep" aria-hidden="true">·</span>
-                <p id="scan-meta" class="meta" aria-live="polite"></p>
+                <p id="scan-meta" class="meta"></p>
               </div>
               <div id="filters" class="chips" role="group" aria-label="Show">
                 <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
                 <button type="button" class="chip" data-filter="error" aria-pressed="false">Errors</button>
                 <button type="button" class="chip" data-filter="warning" aria-pressed="false">Warnings</button>
+                <button id="chip-hidden" type="button" class="chip" data-filter="hidden" aria-pressed="false" hidden>Hidden</button>
               </div>
             </div>
-            <div id="issues" class="scroll"></div>
+            <div id="issues" class="scroll" tabindex="-1"></div>
           </section>
 
           <div class="side">
@@ -128,7 +206,7 @@
       <div class="confirm-body" tabindex="-1" autofocus>
         <h2 id="confirm-title">Hide this problem?</h2>
         <p id="confirm-issue" class="confirm-issue"></p>
-        <p class="muted small">Queue Guard won't flag it again, even after a new scan.</p>
+        <p id="confirm-note" class="muted small"></p>
         <div class="dlg-actions">
           <button id="confirm-keep" class="link" type="button">Keep it</button>
           <button id="confirm-hide" class="btn" type="button">Hide it</button>
@@ -136,6 +214,8 @@
       </div>
     </dialog>
 
-    <script src="/app.js?v=26" type="module"></script>
+    <div id="toast" class="toast" role="status"></div>
+
+    <script src="/app.js?v=27" type="module"></script>
   </body>
 </html>

@@ -13,7 +13,8 @@ if (TEST_DB && !local) throw new Error('TEST_DATABASE_URL must point at localhos
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB
 const skipDb = !TEST_DB && 'set TEST_DATABASE_URL to run the Postgres tests'
 
-const { ACTIONS, applyFix, availableFixes, buildEdit, copyPost, dismissIssue, ideaInput, recommendFix, reviewFix, suggestTime } = await import('../lib/fixes.js')
+const { ACTIONS, applyFix, availableFixes, buildEdit, copyPost, dismissIssue, ideaInput, recommendFix, restoreIssue, reviewFix, suggestTime } = await import('../lib/fixes.js')
+const { hiddenIssues, latestScan } = await import('../lib/scan.js')
 const { describeTime, fromWallTime, toWallTime } = await import('../lib/time.js')
 const { csrfMatches } = await import('../lib/csrf.js')
 const { graphqlWithToken } = await import('../lib/buffer.js')
@@ -400,4 +401,35 @@ test('dismiss hides the issue, logs it and costs no Buffer call', { skip: skipDb
   const { rows: [issue] } = await query('SELECT status FROM issues WHERE id = $1', [eventIssue])
   assert.equal(issue.status, 'dismissed')
   assert.deepEqual((await logRows(userId)).map(({ action, ok }) => [action, ok]), [['dismiss', true]])
+})
+
+test('a hidden problem can be brought back, by its owner only, for no Buffer call', { skip: skipDb }, async () => {
+  const { userId, otherId, eventIssue } = await setup()
+  await dismissIssue(userId, eventIssue)
+  await assert.rejects(restoreIssue(otherId, eventIssue), { status: 404 })
+  assert.equal((await restoreIssue(userId, eventIssue)).outcome, 'done')
+  const { rows: [issue] } = await query('SELECT status FROM issues WHERE id = $1', [eventIssue])
+  assert.equal(issue.status, 'open')
+  assert.deepEqual((await logRows(userId)).map(({ action }) => action), ['dismiss', 'restore'])
+})
+
+test('the Hidden list leaves out problems on posts no longer in the queue', { skip: skipDb }, async () => {
+  const { userId, staleIssue, eventIssue } = await setup()
+  await dismissIssue(userId, staleIssue)
+  await dismissIssue(userId, eventIssue)
+  const { snapshot } = await latestScan(userId)
+  assert.equal((await hiddenIssues(userId, snapshot)).length, 2)
+  const hidden = await hiddenIssues(userId, { ...snapshot, posts: snapshot.posts.filter((post) => post.id === 'ig-1') })
+  assert.deepEqual(hidden.map((issue) => issue.post_id), ['ig-1'])
+})
+
+test('an edit Buffer accepted stays done even if the check afterwards fails', { skip: skipDb }, async () => {
+  const { userId, staleIssue } = await setup()
+  const { graphql, calls } = fakeBuffer(posts())
+  const { review } = await reviewFix(userId, staleIssue, { graphql, now: NOW })
+  const result = await applyFix(userId, staleIssue, { action: 'edit_text', review, text: 'New words https://shop.example.test/a' }, { graphql, fetchPage: noFetch, now: NOW })
+  assert.equal(result.outcome, 'done')
+  assert.match(result.message, /couldn't check the post again/)
+  assert.equal(calls.filter((call) => call.name === 'EditPost').length, 1)
+  assert.deepEqual((await logRows(userId)).map(({ action, ok }) => [action, ok]), [['edit_text', true]])
 })

@@ -211,3 +211,18 @@ test('a failed scan records why and lets the next one start', { skip: skipDb }, 
   assert.ok(scan.finished_at)
   await runScan(userId, { graphql: fakeBuffer([], CHANNELS), fetchPage: fakeFetch })
 })
+
+test('a user can scan six times in 15 minutes; the seventh is refused before any Buffer call', { skip: skipDb }, async () => {
+  const userId = await freshUser()
+  const graphql = fakeBuffer([], CHANNELS)
+  for (let i = 0; i < 6; i++) await runScan(userId, { graphql, fetchPage: fakeFetch })
+  let called = false
+  const counting = (ctx) => { called = true; return graphql(ctx) }
+  await assert.rejects(runScan(userId, { graphql: counting, fetchPage: fakeFetch }), { status: 429, message: /Try again in \d+ min/ })
+  assert.equal(called, false)
+  // The daily check doesn't count against it, and isn't blocked by it.
+  await runScan(userId, { trigger: 'cron', graphql, fetchPage: fakeFetch })
+  // Old scans drop out of the window.
+  await query(`UPDATE scans SET started_at = now() - interval '16 minutes' WHERE user_id = $1`, [userId])
+  await runScan(userId, { graphql, fetchPage: fakeFetch })
+})

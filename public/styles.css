@@ -136,6 +136,17 @@ body {
   gap: 16px;
 }
 
+/* Signed out on the home page: the landing page. Same width as the dashboard's
+   header would be, so nothing jumps for someone returning. */
+body.home .shell { max-width: 68rem; justify-content: flex-start; gap: 24px; padding: 24px; }
+html[data-returning] body.home .shell { max-width: 1280px; }
+html[data-returning] #landing { display: none; }
+body.home .sub { display: none; }
+
+/* Only for someone returning, while their session loads. */
+.boot { display: none; align-items: center; justify-content: center; gap: 12px; color: var(--muted); flex: 1; }
+html[data-returning] .boot { display: flex; }
+
 /* Signed in: a wide dashboard. */
 body.dashboard .shell {
   max-width: 1280px;
@@ -165,16 +176,11 @@ p { margin: 0; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
 .mark {
-  display: grid;
-  place-items: center;
+  display: block;
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: var(--mark-bg);
-  color: var(--mark-ink);
 }
-.mark svg { width: 18px; height: 18px; }
 
 .sub { color: var(--muted); font-size: 0.85rem; }
 
@@ -185,6 +191,49 @@ p { margin: 0; }
 /* --------------------------------------------------------------- connect */
 
 .connect { padding: 24px; display: grid; gap: 12px; }
+
+/* --------------------------------------------------------------- landing */
+
+.landing { display: grid; gap: 56px; padding: 24px 0 32px; }
+.landing h3 { margin: 0 0 16px; font-size: 1.125rem; font-weight: 600; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.hero-copy { display: grid; gap: 16px; }
+.hero-copy h2 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+.lede { font-size: 1.125rem; line-height: 1.55; color: var(--muted); max-width: 34rem; }
+.btn.big { padding: 12px 24px; font-size: 1.0625rem; margin-top: 8px; }
+
+/* Real dashboard cards, so the promise looks like the product. */
+.sample { display: grid; gap: 12px; }
+.sample .post { background: var(--card); margin: 0; }
+.sample .post:nth-child(2) { margin-left: 24px; }
+
+.catches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.catches li { display: grid; gap: 4px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.catches b, .steps b { font-weight: 600; }
+.catches span, .steps span { color: var(--muted); font-size: 0.9rem; }
+
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.steps li { counter-increment: step; display: grid; gap: 4px; align-content: start; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 4px; border-radius: 50%; background: var(--accent-soft); color: var(--ink); font-size: 0.85rem; font-weight: 600; }
+
+.promise { padding: 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+.promise h3 { margin-bottom: 8px; }
+.promise p { max-width: 44rem; color: var(--muted); }
+.promise a { color: var(--ink); }
+
+@media (max-width: 899px) {
+  body.home .shell { padding: 16px; }
+  .landing { gap: 40px; padding-top: 8px; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .sample .post:nth-child(2) { margin-left: 0; }
+  .catches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 520px) {
+  .catches { grid-template-columns: minmax(0, 1fr); }
+  .btn.big { width: 100%; }
+}
 
 /* ----------------------------------------------------------- controls */
 
@@ -208,6 +257,7 @@ p { margin: 0; }
 }
 .btn:hover { background: var(--btn-hover); }
 .btn:disabled { opacity: 0.6; cursor: default; }
+span.btn { cursor: default; }
 .btn.small { padding: 4px 12px; font-size: 0.82rem; font-weight: 500; }
 .btn.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .btn.quiet:hover { background: var(--sunk); }
@@ -294,6 +344,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
   color: var(--err);
   font-size: 0.9rem;
 }
+.banner.calm { background: var(--warn-bg); color: var(--warn); }
 
 /* Network and severity labels. */
 .pill {
@@ -321,7 +372,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .tile dd { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .tile.err dd { color: var(--err); }
 .tile.warn dd { color: var(--warn); }
-.tile-note { display: block; font-size: 0.72rem; color: var(--muted); }
+.tile-note { display: block; font-size: 0.72rem; font-weight: 400; line-height: 1.5; color: var(--muted); }
 
 .scan { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 /* "Scan queue" and "Scanning…" take the same space, so nothing shifts. */
@@ -407,6 +458,8 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 }
 
 .scroll { overflow-y: auto; min-height: 0; padding: 12px 16px 16px; }
+/* Takes the focus by script after a redraw (keepFocus); it isn't a stop. */
+.scroll:focus { outline: none; }
 
 /* On a laptop the whole dashboard fits one screen: header and summary on
    top, and each pane scrolls inside itself. Shorter or narrower screens (and
@@ -515,6 +568,9 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .empty { text-align: center; padding: 40px 16px; color: var(--muted); }
 .empty-title { font-size: 1.05rem; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
 .empty.ok .empty-title { color: var(--ok); }
+.try { display: grid; gap: 8px; max-width: 28rem; margin: 16px auto 0; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--sunk); text-align: left; font-size: 0.875rem; }
+.try-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.try code { font-size: 0.8rem; color: var(--ink); overflow-wrap: anywhere; }
 
 .unchecked { margin-top: 8px; font-size: 0.85rem; }
 .unchecked summary { cursor: pointer; color: var(--warn); font-weight: 500; }
@@ -553,6 +609,8 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .tl-post.error { background: var(--err-bg); color: var(--err); box-shadow: none; }
 .tl-post.warning { background: var(--warn-bg); color: var(--warn); box-shadow: none; }
 .tl-post:hover { background: var(--line); }
+/* Fingers need more to aim at than a mouse does. */
+@media (pointer: coarse) { .tl-post { min-height: 24px; } }
 
 
 /* -------------------------------------------------------------- activity */
@@ -645,13 +703,18 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 }
 .option:hover { background: var(--sunk); }
 .option:has(input:checked) { border-color: var(--focus); background: var(--sunk); }
-.option.disabled { cursor: default; opacity: 0.6; }
+/* Dimmed, but the reason beside it stays readable: it's what the user needs. */
+.option.disabled { cursor: default; }
+.option.disabled b, .option.disabled input { opacity: 0.6; }
 .option.disabled:hover { background: transparent; }
+/* Inputs drop their outline for a border, which a radio doesn't show. Keyboard
+   users would have no idea which option they're on. */
+.option:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .option input { width: auto; margin-top: 3px; accent-color: var(--ink); }
 .option-text { display: grid; gap: 2px; }
 .option-text b { font-weight: 600; }
 .option-text span { color: var(--muted); }
-.rec { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); font-size: 0.72rem; font-weight: 500; }
+.option-text .rec { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); font-size: 0.72rem; font-weight: 500; }
 
 /* The area under the options keeps one height whichever option is picked,
    so the dialog never jumps. */
