@@ -18,7 +18,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="/styles.css?v=36" />
+    <link rel="stylesheet" href="/styles.css?v=37" />
   </head>
   <body class="home">
     <div class="shell">
@@ -30,6 +30,11 @@
             <p class="sub">Buffer schedules your posts. Queue Guard makes sure they are still true when they go out.</p>
           </div>
         </div>
+        <nav class="home-nav" aria-label="Page">
+          <a href="#demo">See it work</a>
+          <a href="#catches">What it catches</a>
+          <a class="btn small" href="/auth/login">Connect Buffer</a>
+        </nav>
         <div id="who" class="who" hidden>
           <span class="dot" aria-hidden="true"></span>
           <span id="account"></span>
@@ -44,74 +49,54 @@
       </div>
 
       <!-- Shown first, without waiting for JavaScript. Someone already connected
-           skips it (boot.js). The sample cards use the app's own styles, and their
-           titles are the wording the checks really produce. -->
+           skips it (boot.js). -->
       <main id="landing" class="landing">
+        <!-- The three bars are the logo's queue lines, shortening as they go. -->
+        <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
+
         <section class="hero">
-          <div class="hero-copy">
-            <h2>Your posts were true when you scheduled them.</h2>
-            <p class="lede">Then the sneaker sold out, the meetup got cancelled and the link broke. Buffer schedules your posts. Queue Guard makes sure they're still true when they go out.</p>
-            <a class="btn big" href="/auth/login">Connect Buffer</a>
-            <p class="hint">Free. Nothing changes in Buffer unless you choose a fix and confirm it.</p>
-          </div>
-          <div class="sample" role="img" aria-label="Two sample problems as Queue Guard shows them: a post promoting a sneaker that has sold out, and a post about a meetup that has been cancelled.">
-            <article class="post" aria-hidden="true">
-              <header class="post-head">
-                <span class="network">Instagram</span>
-                <span class="post-when">Goes out Thu 3 Dec, 10:00</span>
-              </header>
-              <p class="post-text">Back in black: the Midnight Runner sneaker is here. Grab a pair before they're gone.</p>
-              <div class="issue">
-                <span class="pill error">Error</span>
-                <div class="issue-main">
-                  <p class="issue-title">Midnight Runner is sold out</p>
-                  <p class="evidence">We opened the shop's page</p>
-                </div>
-                <span class="btn small quiet">Fix</span>
-              </div>
-            </article>
-            <article class="post" aria-hidden="true">
-              <header class="post-head">
-                <span class="network">Bluesky</span>
-                <span class="post-when">Goes out Sat 12 Dec, 18:00</span>
-              </header>
-              <p class="post-text">The Night Owls meetup is back next Friday. Bring a friend!</p>
-              <div class="issue">
-                <span class="pill error">Error</span>
-                <div class="issue-main">
-                  <p class="issue-title">Night Owls meetup has been cancelled</p>
-                  <p class="evidence">We opened the event page</p>
-                </div>
-                <span class="btn small quiet">Fix</span>
-              </div>
-            </article>
-          </div>
+          <h2>Your posts were true when you scheduled them.</h2>
+          <p class="lede">Then the sneaker sold out, the meetup got cancelled and the link broke. Buffer schedules your posts. Queue Guard makes sure they're still true when they go out.</p>
+          <a class="btn big" href="/auth/login">Connect Buffer</a>
+          <p class="hero-note">Free. Nothing changes in Buffer unless you choose a fix and confirm it.</p>
         </section>
 
-        <section aria-labelledby="catches-title">
+        <section id="demo" class="demo" aria-labelledby="demo-title">
+          <h3 id="demo-title">Scan, see what's wrong, fix it in Buffer</h3>
+          <video id="demo-video" src="/queue-guard-demo.mp4" poster="/queue-guard-demo.jpg" width="1280" height="760" autoplay muted loop playsinline preload="metadata" aria-label="Queue Guard scanning a queue, finding a sold-out sneaker, and parking that post as an Idea in Buffer."></video>
+          <p class="hint">The real app, with a sample shop's queue.</p>
+        </section>
+
+        <section id="catches" class="band" aria-labelledby="catches-title">
           <h3 id="catches-title">What it catches</h3>
-          <ul class="catches">
+          <ul class="rows">
             <li><b>Sold-out products</b><span>The shop's page says it's gone, or back-ordered.</span></li>
             <li><b>Changed prices</b><span>Your post says $18. The shop now says $24.</span></li>
-            <li><b>Cancelled or moved events</b><span>Checked against the event page, not your memory.</span></li>
+            <li><b>Cancelled or moved events</b><span>The event page says it's off, or on another day.</span></li>
             <li><b>Dead links</b><span>Pages that 404, time out or bounce to the home page.</span></li>
             <li><b>Dates that will have passed</b><span>"Ends Nov 30" in a post going out on Dec 2.</span></li>
             <li><b>Duplicates and paused channels</b><span>The same post twice, or a channel that can't publish.</span></li>
           </ul>
         </section>
 
-        <section aria-labelledby="how-title">
+        <section class="band" aria-labelledby="how-title">
           <h3 id="how-title">How it works</h3>
-          <ol class="steps">
+          <ol class="rows numbered">
             <li><b>Connect Buffer</b><span>Sign in through Buffer. Queue Guard never sees your password.</span></li>
             <li><b>Scan your queue</b><span>It opens every link in your posts and checks each one against the day the post goes out.</span></li>
-            <li><b>Fix what's wrong</b><span>Edit, reschedule, park as an Idea or delete. You see exactly what will change first. Or let it check daily.</span></li>
+            <li><b>Fix what's wrong</b><span>Edit, reschedule, park as an Idea or delete. You see exactly what will change first.</span></li>
+            <li><b>Let it keep watch</b><span>Turn on the daily check, and what's new is waiting when you come back.</span></li>
           </ol>
         </section>
 
-        <section class="promise" aria-labelledby="promise-title">
+        <section class="band" aria-labelledby="promise-title">
           <h3 id="promise-title">You stay in charge</h3>
           <p>Queue Guard never publishes anything, and it changes nothing without your say-so. Your Buffer connection is encrypted and never reaches your browser. Disconnect at any time and everything it kept is deleted. <a href="/privacy">What we keep, and why</a>.</p>
+        </section>
+
+        <section class="closing">
+          <h3>Check your queue before your followers do.</h3>
+          <a class="btn big" href="/auth/login">Connect Buffer</a>
         </section>
       </main>
 
@@ -189,7 +174,10 @@
         </div>
       </main>
 
-      <footer class="colophon">An independent app built on the Buffer API. Not affiliated with or endorsed by Buffer. <a href="/privacy">Privacy</a></footer>
+      <footer class="colophon">
+        <p>An independent app built on the Buffer API. Not affiliated with or endorsed by Buffer.</p>
+        <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/design-system">Design system</a><a href="mailto:hello@fisayo.dev">hello@fisayo.dev</a></nav>
+      </footer>
     </div>
 
     <dialog id="fix" aria-labelledby="fix-title">
@@ -216,6 +204,6 @@
 
     <div id="toast" class="toast" role="status"></div>
 
-    <script src="/app.js?v=27" type="module"></script>
+    <script src="/app.js?v=28" type="module"></script>
   </body>
 </html>

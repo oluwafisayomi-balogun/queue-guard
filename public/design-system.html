@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Night Watch: the Queue Guard design system</title>
+    <meta name="description" content="The colours, type, spacing, components and rules behind Queue Guard." />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="/styles.css?v=37" />
+    <link rel="stylesheet" href="/design-system.css?v=1" />
+  </head>
+  <body>
+    <div class="ds">
+      <header class="ds-top">
+        <div class="brand"><img class="mark" src="/logo.svg" alt="" width="36" height="36" /><span class="network">Queue Guard</span></div>
+        <a href="/">Back to Queue Guard</a>
+      </header>
+
+      <nav class="ds-side" aria-label="Design system">
+        <div><p>Foundations</p><ul><li><a href="#colour">Colour</a></li><li><a href="#type">Type</a></li><li><a href="#spacing">Spacing and shape</a></li><li><a href="#motion">Motion and focus</a></li></ul></div>
+        <div><p>Components</p><ul><li><a href="#buttons">Buttons and links</a></li><li><a href="#labels">Labels and filters</a></li><li><a href="#post">Post card</a></li><li><a href="#tiles">Summary tiles</a></li><li><a href="#timeline">Timeline chips</a></li><li><a href="#messages">Messages</a></li><li><a href="#switch">Switch</a></li></ul></div>
+        <div><p>Rules</p><ul><li><a href="#writing">Writing</a></li><li><a href="#rules">Do and don't</a></li></ul></div>
+      </nav>
+
+      <main class="ds-main">
+        <section class="ds-intro">
+          <h1>Night Watch</h1>
+          <p class="ds-lead">The design system behind Queue Guard. Navy and lavender read as someone calm, on guard overnight, which is the product's job. Everything below is the app's real stylesheet.</p>
+        </section>
+
+        <section id="colour" aria-labelledby="colour-title">
+          <h2 id="colour-title">Colour</h2>
+          <p class="muted">Red, amber and green mean error, warning and fixed, and nothing else. The brand hues sit far from all three, so a brand colour never reads as an alert.</p>
+          <table class="ds-table">
+            <thead><tr><th scope="col">Token</th><th scope="col">Swatch</th><th scope="col">Value</th><th scope="col">Use</th></tr></thead>
+            <tbody>
+              <tr><td><code>--bg</code></td><td><span class="swatch sw-bg"></span></td><td>#222E3E</td><td>Page background</td></tr>
+              <tr><td><code>--card</code></td><td><span class="swatch sw-card"></span></td><td>#293B52</td><td>Cards, dialogs</td></tr>
+              <tr><td><code>--sunk</code></td><td><span class="swatch sw-sunk"></span></td><td>#24344A</td><td>Tiles and quoted text inside a card</td></tr>
+              <tr><td><code>--ink</code></td><td><span class="swatch sw-ink"></span></td><td>#ECF1F8</td><td>Main text</td></tr>
+              <tr><td><code>--muted</code></td><td><span class="swatch sw-muted"></span></td><td>#ABB8C9</td><td>Supporting text</td></tr>
+              <tr><td><code>--line</code></td><td><span class="swatch sw-line"></span></td><td>Mist at 10%</td><td>Borders and row lines</td></tr>
+              <tr><td><code>--accent</code></td><td><span class="swatch sw-accent"></span></td><td>#E7CCFF</td><td>The one main action, today, the logo</td></tr>
+              <tr><td><code>--err</code></td><td><span class="swatch sw-err"></span></td><td>#FFB2A8</td><td>Wrong when it goes out</td></tr>
+              <tr><td><code>--warn</code></td><td><span class="swatch sw-warn"></span></td><td>#FAD27A</td><td>Worth a look, or a wait</td></tr>
+              <tr><td><code>--ok</code></td><td><span class="swatch sw-ok"></span></td><td>#B0EC9C</td><td>Fixed, all clear</td></tr>
+              <tr><td>Hero base</td><td><span class="swatch sw-art3"></span></td><td>#0F1522</td><td>Landing page first screen only</td></tr>
+              <tr><td>Hero bar, deep</td><td><span class="swatch sw-art1"></span></td><td>#33208A</td><td>Landing page first screen only</td></tr>
+              <tr><td>Hero bar, bright</td><td><span class="swatch sw-art2"></span></td><td>#6A35CF</td><td>Landing page first screen only</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="type" class="ds-type" aria-labelledby="type-title">
+          <h2 id="type-title">Type</h2>
+          <p class="muted">Figtree, weights 400 to 600. Sentence case everywhere, with no letter-spaced capitals.</p>
+          <div class="ds-demo stack">
+            <div><p class="t-display">Display</p><p class="t-small">clamp up to 5rem, 600, tracking -0.03em. The landing page headline only.</p></div>
+            <div><p class="t-title">Title</p><p class="t-small">1.25 to 1.5rem, 600. Section headings.</p></div>
+            <div><p class="t-body">Body text is 15px at 1.5 line height, and spans its container.</p><p class="t-small">0.82rem, muted. Metadata, evidence and notes.</p></div>
+          </div>
+        </section>
+
+        <section id="spacing" aria-labelledby="spacing-title">
+          <h2 id="spacing-title">Spacing and shape</h2>
+          <p class="muted">Spacing sits on a 4px grid. Corners are small: 14px on cards and dialogs, 8px on controls, 6px on labels. A nested corner adds the padding, so the two curves run parallel.</p>
+          <div class="ds-demo">
+            <div class="space"><span><i class="s4"></i>4</span><span><i class="s8"></i>8</span><span><i class="s12"></i>12</span><span><i class="s16"></i>16</span><span><i class="s24"></i>24</span><span><i class="s48"></i>48</span><span><i class="s96"></i>96</span></div>
+          </div>
+        </section>
+
+        <section id="motion" aria-labelledby="motion-title">
+          <h2 id="motion-title">Motion and focus</h2>
+          <p class="muted">Motion runs on named properties, at 120 to 160ms. Nothing loops by itself except a loading spinner and the demo clip, and both calm down under reduced motion. Every control shows a 2px lavender ring on keyboard focus.</p>
+          <div class="ds-demo"><span class="spinner" aria-hidden="true"></span><span class="muted small">The spinner runs only while we wait.</span></div>
+        </section>
+
+        <section id="buttons" aria-labelledby="buttons-title">
+          <h2 id="buttons-title">Buttons and links</h2>
+          <p class="muted">One filled button per screen: the next thing to do. Everything else stays quiet.</p>
+          <div class="ds-demo">
+            <button class="btn" type="button">Scan queue</button>
+            <button class="btn" type="button" disabled>Disabled</button>
+            <button class="btn small quiet" type="button">Fix</button>
+            <button class="btn danger" type="button">Delete in Buffer</button>
+            <button class="link" type="button">Dismiss</button>
+            <button class="icon-btn" type="button" aria-label="Close">×</button>
+          </div>
+        </section>
+
+        <section id="labels" aria-labelledby="labels-title">
+          <h2 id="labels-title">Labels and filters</h2>
+          <div class="ds-demo">
+            <span class="pill error">Error</span>
+            <span class="pill warning">Warning</span>
+            <span class="new">New</span>
+            <div class="chips"><button type="button" class="chip" aria-pressed="true">All</button><button type="button" class="chip" aria-pressed="false">Errors</button><button type="button" class="chip" aria-pressed="false">Hidden 2</button></div>
+          </div>
+        </section>
+
+        <section id="post" aria-labelledby="post-title">
+          <h2 id="post-title">Post card</h2>
+          <p class="muted">The post, when it goes out, then each problem with what we looked at to find it.</p>
+          <div class="ds-demo stack">
+            <article class="post">
+              <header class="post-head"><span class="network">Bluesky</span><span class="sep" aria-hidden="true">·</span><span class="post-channel">Harbor Goods</span><span class="post-when">Goes out Thu 3 Dec, 10:00 · in 28 days</span></header>
+              <p class="post-text">Back in black: the Midnight Runner sneaker is here.</p>
+              <ul class="issue-list"><li class="issue"><span class="pill error">Error</span><div class="issue-main"><p class="issue-title">Midnight Runner is sold out</p><p class="evidence">We opened the shop's page</p></div><div class="issue-actions"><button type="button" class="btn small quiet">Fix</button><button type="button" class="link small">Dismiss</button></div></li></ul>
+            </article>
+          </div>
+        </section>
+
+        <section id="tiles" aria-labelledby="tiles-title">
+          <h2 id="tiles-title">Summary tiles</h2>
+          <dl class="ds-demo">
+            <div class="tile err"><dt>Errors</dt><dd>3<span class="tile-note">wrong when they go out</span></dd></div>
+            <div class="tile warn"><dt>Warnings</dt><dd>5<span class="tile-note">worth a look</span></dd></div>
+            <div class="tile"><dt>Posts checked</dt><dd>20</dd></div>
+          </dl>
+        </section>
+
+        <section id="timeline" aria-labelledby="timeline-title">
+          <h2 id="timeline-title">Timeline chips</h2>
+          <p class="muted">One chip per post, coloured by its worst problem. The time is always written out.</p>
+          <div class="ds-demo">
+            <button type="button" class="tl-post error">10:00</button>
+            <button type="button" class="tl-post warning">12:00</button>
+            <button type="button" class="tl-post clear">18:00</button>
+          </div>
+        </section>
+
+        <section id="messages" aria-labelledby="messages-title">
+          <h2 id="messages-title">Messages</h2>
+          <p class="muted">A failure is coral. A wait is amber, because nothing went wrong. If the page can't know what happened, it says so.</p>
+          <div class="ds-demo stack">
+            <div class="banner">Can't reach Queue Guard. Check your connection and try again.</div>
+            <div class="banner calm">Buffer's API limit for Queue Guard is nearly used up. Try again in 12 min.</div>
+            <p class="result ok">Saved as an Idea in Buffer and removed from the queue.</p>
+            <p class="toast">Back on the list.</p>
+          </div>
+        </section>
+
+        <section id="switch" aria-labelledby="switch-title">
+          <h2 id="switch-title">Switch</h2>
+          <div class="ds-demo"><label class="watch"><input type="checkbox" role="switch" checked /><span>Check my queue daily</span></label></div>
+        </section>
+
+        <section id="writing" aria-labelledby="writing-title">
+          <h2 id="writing-title">Writing</h2>
+          <ul class="dodont">
+            <li class="yes"><b>Do</b><span>Name the thing, say what it does, stop.</span></li>
+            <li class="yes"><b>Do</b><span>Say what will change before it changes, and what we don't know when we don't.</span></li>
+            <li class="no"><b>Don't</b><span>Use exclamation marks, em dashes or hype words.</span></li>
+            <li class="no"><b>Don't</b><span>Tell the reader how to feel about something. State it.</span></li>
+          </ul>
+        </section>
+
+        <section id="rules" aria-labelledby="rules-title">
+          <h2 id="rules-title">Do and don't</h2>
+          <ul class="dodont">
+            <li class="yes"><b>Do</b><span>Let text and lists span their container. Only the page has a maximum width.</span></li>
+            <li class="yes"><b>Do</b><span>Separate content with space and thin lines.</span></li>
+            <li class="yes"><b>Do</b><span>Show the real product.</span></li>
+            <li class="no"><b>Don't</b><span>Cut a word in the middle. Long links get their own line, or a shorter label.</span></li>
+            <li class="no"><b>Don't</b><span>Use drop shadows, gradient text, full pills or three cards in a row.</span></li>
+            <li class="no"><b>Don't</b><span>Use red, amber or green for anything but status.</span></li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

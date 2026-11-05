@@ -194,45 +194,108 @@ p { margin: 0; }
 
 /* --------------------------------------------------------------- landing */
 
-.landing { display: grid; gap: 56px; padding: 24px 0 32px; }
-.landing h3 { margin: 0 0 16px; font-size: 1.125rem; font-weight: 600; }
+.landing { display: grid; gap: 96px; padding-bottom: 48px; }
+.landing h3 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-.hero-copy { display: grid; gap: 16px; }
-.hero-copy h2 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
-.lede { font-size: 1.125rem; line-height: 1.55; color: var(--muted); max-width: 34rem; }
-.btn.big { padding: 12px 24px; font-size: 1.0625rem; margin-top: 8px; }
+/* First screen: the words over three bars, the logo's queue lines at full
+   size. They sit behind the whole page and fade into it at the fold. */
+.hero-art {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100svh;
+  z-index: -1;
+  overflow: hidden;
+  background: #0f1522;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
+}
+.hero-art i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--length);
+  height: 9.5vmax;
+  border-radius: 1.5vmax;
+  transform-origin: left center;
+  filter: blur(9px);
+  /* Dark tail to bright head; the head stays off screen, top right, so the
+     words sit on the deep part of each bar. */
+  background: linear-gradient(to right, transparent, #33208a 24%, #6a35cf 66%, #9a63ee 88%, #e7ccff);
+  opacity: 0;
+  animation: bar-in 900ms var(--ease) forwards;
+}
+.hero-art i:nth-child(1) { --length: 112vmax; --from: translate(-62vmax, 24vmax) rotate(-42deg); }
+.hero-art i:nth-child(2) { --length: 88vmax; --from: translate(-38vmax, 36vmax) rotate(-42deg); animation-delay: 80ms; }
+.hero-art i:nth-child(3) { --length: 62vmax; --from: translate(-14vmax, 48vmax) rotate(-42deg); animation-delay: 160ms; }
+@keyframes bar-in {
+  from { opacity: 0; transform: var(--from) translateX(-6vmax); }
+  to { opacity: 1; transform: var(--from); }
+}
+/* Fine grain over the bars, so they read as light on a surface. */
+.hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-art i { animation-duration: 1ms; animation-delay: 0ms; }
+}
 
-/* Real dashboard cards, so the promise looks like the product. */
-.sample { display: grid; gap: 12px; }
-.sample .post { background: var(--card); margin: 0; }
-.sample .post:nth-child(2) { margin-left: 24px; }
+.hero {
+  min-height: calc(100vh - 96px);
+  min-height: calc(100svh - 96px);
+  display: grid;
+  gap: 24px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.hero .btn, .closing .btn { justify-self: center; }
+.hero h2 { font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; color: #fff; }
+/* Balanced, not capped: the text uses its container and evens out its lines. */
+.lede { font-size: clamp(1rem, 2vw, 1.25rem); line-height: 1.5; color: #fff; text-wrap: balance; }
+.hero-note { color: #fff; font-size: 0.9rem; }
+.btn.big { padding: 12px 24px; font-size: 1.0625rem; }
 
-.catches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.catches li { display: grid; gap: 4px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
-.catches b, .steps b { font-weight: 600; }
-.catches span, .steps span { color: var(--muted); font-size: 0.9rem; }
+.home-nav { display: none; }
+body.home .home-nav { display: flex; align-items: center; gap: 24px; font-size: 0.9rem; }
+html[data-returning] body.home .home-nav { display: none; }
+.home-nav a:not(.btn) { color: #fff; text-decoration: none; }
+.home-nav a:not(.btn):hover { text-decoration: underline; text-underline-offset: 3px; }
 
-.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.steps li { counter-increment: step; display: grid; gap: 4px; align-content: start; }
-.steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 4px; border-radius: 50%; background: var(--accent-soft); color: var(--ink); font-size: 0.85rem; font-weight: 600; }
+.demo { display: grid; gap: 16px; }
+.demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 
-.promise { padding: 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
-.promise h3 { margin-bottom: 8px; }
-.promise p { max-width: 44rem; color: var(--muted); }
-.promise a { color: var(--ink); }
+/* Each section: its title on the left, what it says on the right. */
+.band { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 32px; align-items: start; }
+.band > p { color: var(--muted); font-size: 1.0625rem; }
+.band a { color: var(--ink); }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.rows li:first-child { padding-top: 0; }
+.rows b { font-weight: 600; }
+.rows span { color: var(--muted); }
+.numbered { counter-reset: step; }
+.numbered li { counter-increment: step; }
+.numbered b::before { content: counter(step); margin-right: 12px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.closing { display: grid; gap: 24px; justify-items: center; text-align: center; padding: 48px 0; }
+.landing .closing h3 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
 
 @media (max-width: 899px) {
   body.home .shell { padding: 16px; }
-  .landing { gap: 40px; padding-top: 8px; }
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .sample .post:nth-child(2) { margin-left: 0; }
-  .catches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .steps { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .landing { gap: 64px; }
+  .band { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .home-nav a:not(.btn) { display: none; }
 }
 @media (max-width: 520px) {
-  .catches { grid-template-columns: minmax(0, 1fr); }
-  .btn.big { width: 100%; }
+  .rows li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .hero .btn.big { width: 100%; }
 }
 
 /* ----------------------------------------------------------- controls */
@@ -377,7 +440,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .scan { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 /* "Scan queue" and "Scanning…" take the same space, so nothing shifts. */
 #scan { min-width: 9.5rem; }
-.meta { color: var(--muted); font-size: 0.82rem; max-width: 22rem; }
+.meta { color: var(--muted); font-size: 0.82rem; }
 .head-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
 .head-title .sep { color: var(--muted); }
 .meta-bar { display: none; }
@@ -541,7 +604,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
   border-left: 2px solid var(--line);
   font-size: 0.88rem;
   color: var(--muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   white-space: pre-wrap;
 }
 
@@ -555,8 +618,8 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 }
 .issue + .issue { margin-top: 8px; border-top: 1px solid var(--line); }
 .issue .pill { justify-self: start; margin-top: 2px; }
-.issue-title { font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
-.evidence { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; margin-top: 2px; }
+.issue-title { font-weight: 600; font-size: 0.9rem; overflow-wrap: break-word; }
+.evidence { font-size: 0.8rem; color: var(--muted); overflow-wrap: break-word; margin-top: 2px; }
 .evidence a { color: inherit; }
 .issue-actions { display: flex; align-items: center; gap: 12px; }
 
@@ -568,14 +631,14 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .empty { text-align: center; padding: 40px 16px; color: var(--muted); }
 .empty-title { font-size: 1.05rem; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
 .empty.ok .empty-title { color: var(--ok); }
-.try { display: grid; gap: 8px; max-width: 28rem; margin: 16px auto 0; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--sunk); text-align: left; font-size: 0.875rem; }
+.try { display: grid; gap: 8px; margin-top: 16px; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--sunk); text-align: left; font-size: 0.875rem; }
 .try-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.try code { font-size: 0.8rem; color: var(--ink); overflow-wrap: anywhere; }
+.try code { font-size: 0.8rem; color: var(--ink); white-space: nowrap; }
 
 .unchecked { margin-top: 8px; font-size: 0.85rem; }
 .unchecked summary { cursor: pointer; color: var(--warn); font-weight: 500; }
 .unchecked ul { padding-left: 20px; margin: 8px 0 0; }
-.unchecked a { color: inherit; overflow-wrap: anywhere; }
+.unchecked a { color: inherit; overflow-wrap: break-word; }
 .unchecked .hint { margin: 4px 0 0; }
 
 /* -------------------------------------------------------------- timeline */
@@ -589,7 +652,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .tl-day { display: grid; justify-items: center; font-size: 0.72rem; color: var(--muted); padding-bottom: 4px; }
 .tl-day b { font-size: 0.82rem; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .tl-day.today b { background: var(--btn-bg); color: var(--btn-ink); border-radius: 6px; padding: 0 6px; }
-.tl-lane-name { display: flex; align-items: center; padding: 8px 0; min-width: 0; font-size: 0.82rem; font-weight: 600; overflow-wrap: anywhere; }
+.tl-lane-name { display: flex; align-items: center; padding: 8px 0; min-width: 0; font-size: 0.82rem; font-weight: 600; overflow-wrap: break-word; }
 .tl-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 2px; min-height: 48px; }
 .tl-cell.today { background: var(--sunk); }
 .tl-post {
@@ -622,9 +685,9 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .act.ok .act-mark { background: var(--ok-bg); color: var(--ok); }
 .act.err .act-mark { background: var(--err-bg); color: var(--err); }
 .act.warn .act-mark { background: var(--warn-bg); color: var(--warn); }
-.act-title { font-size: 0.85rem; font-weight: 500; overflow-wrap: anywhere; }
+.act-title { font-size: 0.85rem; font-weight: 500; overflow-wrap: break-word; }
 .act-title .muted { font-weight: 400; }
-.act-meta { font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
+.act-meta { font-size: 0.78rem; color: var(--muted); overflow-wrap: break-word; }
 
 /* ---------------------------------------------------------------- dialog */
 
@@ -649,14 +712,15 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
    text in the fix window, so it reads as "what you're hiding", not a second
    heading. */
 .confirm-body h2 { font-size: 1.125rem; }
-.confirm-issue { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--sunk); font-size: 0.875rem; overflow-wrap: anywhere; }
+.confirm-issue { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--sunk); font-size: 0.875rem; overflow-wrap: break-word; }
 .confirm-body .dlg-actions { margin-top: 4px; }
 
 .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
 .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; }
 /* Label, then the title; a long title wraps under its own first word, not
    under the label. */
-.dlg-head h2 { display: flex; align-items: baseline; gap: 8px; overflow-wrap: anywhere; line-height: 1.4; }
+.dlg-head h2 { display: flex; align-items: baseline; gap: 8px; overflow-wrap: break-word; line-height: 1.4; }
+.dlg-head h2 > span:not(.pill) { min-width: 0; }
 .dlg-head h2 .pill { flex: none; position: relative; top: -2px; }
 .dlg-head .icon-btn { flex: none; }
 .dlg-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 20px 20px; overflow-y: auto; overflow-x: hidden; }
@@ -679,7 +743,7 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.88rem;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   max-height: 7.5rem;
   /* In a short dialog the body scrolls; the quote mustn't be squeezed to a sliver. */
   min-height: 3.25rem;
@@ -729,7 +793,7 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 
 .step { font-weight: 600; }
 .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.diff > div { padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff > div { padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: break-word; }
 .diff .before { background: var(--sunk); color: var(--muted); }
 .diff .after { background: var(--ok-bg); }
 .diff-label { display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 2px; }
@@ -777,5 +841,7 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-.colophon { text-align: center; color: var(--muted); font-size: 0.75rem; }
+.colophon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; color: var(--muted); font-size: 0.75rem; }
+.colophon nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .colophon a { color: inherit; }
+body.dashboard .colophon { justify-content: center; }

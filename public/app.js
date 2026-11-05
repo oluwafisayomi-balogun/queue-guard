@@ -270,7 +270,7 @@ function emptyQueue() {
     h('p', {}, 'Nothing is scheduled, so there is nothing to check yet.'),
     h('div', { class: 'try' },
       h('p', {}, 'Want to see a problem turn up? Schedule a post in Buffer, a few weeks ahead, with this link to our fictional sold-out sneaker. Then scan again, and delete the post when you\'re done.'),
-      h('p', { class: 'try-link' }, h('code', {}, url), copy)))
+      h('p', { class: 'try-link' }, h('code', {}, '/demo/shop/midnight-runner'), copy)))
 }
 
 function empty(title, text, tone) {
@@ -940,6 +940,9 @@ if (params.get('error')) {
   showError(params.get('error'))
   history.replaceState({}, '', location.pathname)
 }
+
+// The clip loops by itself, so anyone who asked for less motion gets its first frame.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('demo-video').pause()
 
 async function start() {
   state.session = await api('/api/session')
