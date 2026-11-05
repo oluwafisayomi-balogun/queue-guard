@@ -197,7 +197,7 @@ p { margin: 0; }
 .landing { display: grid; gap: 96px; padding-bottom: 48px; }
 .landing h3 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; letter-spacing: -0.01em; }
 /* Room above a section when the header's links jump to it. */
-#demo, #catches { scroll-margin-top: 48px; }
+#catches { scroll-margin-top: 48px; }
 
 /* The landing page: a deep navy, the hero image's own background, with fine
    film grain. Fixed, so the grain stays still as the page scrolls. */
@@ -247,7 +247,9 @@ html[data-returning] body.home .home-nav { display: none; }
 .home-nav a:not(.btn) { color: var(--ink); text-decoration: none; }
 .home-nav a:not(.btn):hover { text-decoration: underline; text-underline-offset: 3px; }
 
-.demo { display: grid; }
+/* One screen tall with the clip centred, so "See it work" shows the clip and nothing else.
+   The negative margins stop that space adding to the page's usual gaps. */
+.demo { display: grid; align-content: center; box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding-block: 40px; margin-block: -80px; }
 .demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 /* The phone clip is taller; reserve its shape so the page doesn't jump when it loads. */
 @media (max-width: 520px) { .demo video { aspect-ratio: 390 / 666; } }
@@ -290,6 +292,8 @@ html[data-returning] body.home .home-nav { display: none; }
   /* Fisayo's picture, whole and uncut: full width, a little above the middle of the first screen. */
   .hero-art { background: url("/hero-phone.jpg") center 25% / 100% auto no-repeat; }
   .hero-art div { display: none; }
+  /* The page's gaps are smaller here, and the phone clip nearly fills the screen. */
+  .demo { padding-block: 16px; margin-block: -56px; }
   /* The line turns to run down the page. */
   .story ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .story li { padding: 0 0 24px 24px; }
