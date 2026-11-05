@@ -659,6 +659,8 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
 .pager { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); }
 
 .timeline { padding: 0 16px 12px; overflow: auto; min-height: 0; }
+/* Before a scan: the same gap under the heading as the Activity panel. */
+.timeline > .hint { padding-top: 12px; }
 .tl-row { display: grid; grid-template-columns: 6rem repeat(7, minmax(3rem, 1fr)); min-width: 28rem; }
 .tl-row + .tl-row { border-top: 1px solid var(--line); }
 .tl-head { border: 0; position: sticky; top: 0; z-index: 1; background: var(--card); padding-top: 8px; }
