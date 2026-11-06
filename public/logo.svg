@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Queue Guard">
-  <rect width="32" height="32" rx="8" fill="#e7ccff"/>
-  <path d="M16 5.5 25 8.6v7c0 5.3-3.6 9.1-9 10.9-5.4-1.8-9-5.6-9-10.9v-7Z" fill="#222e3e"/>
-  <path d="M11.5 12h9M11.5 15.5h6M11.5 19h3" fill="none" stroke="#e7ccff" stroke-width="2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 332 332" role="img" aria-label="Queue Guard">
+  <rect width="332" height="332" rx="83" fill="#061321"/>
+  <g transform="translate(-69.500 -120.500)">
+    <circle cx="235.500" cy="277.500" r="102.500" fill="none" stroke="#e7ccff" stroke-width="42"/>
+    <path d="M287.500 348.500 259 398.500A123.500 123.500 0 0 0 287.500 390Z" fill="#be9be8"/>
+    <path d="M226 212h21v66l106 106-35 35-30.500-30.500v-40L226 287.500Z" fill="#d6c3f0"/>
+  </g>
 </svg>

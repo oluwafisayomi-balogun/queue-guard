@@ -119,3 +119,10 @@ test('a wait reads in minutes, then hours', () => {
   assert.equal(waitLabel(3600), 'about 1 h')
   assert.equal(waitLabel(13_210), 'about 4 h')
 })
+
+test('the social preview points at a real picture', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8')
+  const image = html.match(/property="og:image" content="https:\/\/queue-guard\.vercel\.app\/([^"]+)"/)?.[1]
+  assert.ok(image, 'index.html should set an absolute og:image')
+  await readFile(new URL(`../public/${image}`, import.meta.url))
+})

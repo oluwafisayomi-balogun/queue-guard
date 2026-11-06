@@ -51,7 +51,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #222e3e;
+    --bg: #061321;
     --card: #293b52;
     --sunk: #24344a;
     --ink: #ecf1f8;
@@ -80,7 +80,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #222e3e;
+  --bg: #061321;
   --card: #293b52;
   --sunk: #24344a;
   --ink: #ecf1f8;
@@ -316,6 +316,8 @@ html[data-returning] body.home .home-nav { display: none; }
   .ledger td, .ledger td:first-child { padding: 0; border: 0; font-size: 1rem; }
   .ledger td:last-child { width: auto; margin-top: 8px; }
   .landing .btn.big { width: 100%; }
+  /* A little more room between the clip and the next heading. */
+  .demo { margin-bottom: -32px; }
 }
 
 /* ----------------------------------------------------------- controls */
@@ -881,6 +883,7 @@ body.legal-page .shell { max-width: 68rem; justify-content: flex-start; gap: 24p
 .legal section { display: grid; gap: 8px; }
 .home-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; color: inherit; font-weight: 600; text-decoration: none; }
 .legal h2 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+.legal h3 { margin: 8px 0 0; font-size: 1rem; font-weight: 600; }
 @media (max-width: 899px) {
   body.legal-page .shell { padding: 16px; }
 }
