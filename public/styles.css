@@ -816,7 +816,8 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 .suggest b { color: var(--ink); font-weight: 600; }
 
 .step { font-weight: 600; }
-.diff { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Stacked, not side by side: half a dialog is too narrow for a post's link. */
+.diff { display: grid; gap: 8px; }
 .diff > div { padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: break-word; }
 .diff .before { background: var(--sunk); color: var(--muted); }
 .diff .after { background: var(--ok-bg); }
@@ -839,7 +840,7 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
   .tl-post { padding: 0 3px; font-size: 0.7rem; }
   .timeline { padding: 0 12px 12px; }
 
-  .options, .diff { grid-template-columns: minmax(0, 1fr); }
+  .options { grid-template-columns: minmax(0, 1fr); }
   /* On a phone "Goes out…" gets its own line instead of a right-aligned gap. */
   .post-when { flex-basis: 100%; margin-left: 0; }
   .option { min-height: 0; }
