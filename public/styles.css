@@ -593,7 +593,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
   .panes { grid-template-columns: minmax(0, 1fr); }
   .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .scan { justify-content: flex-start; }
-  .sub { display: none; }
+  body.dashboard .sub { display: none; }
 }
 
 /* ---------------------------------------------------------------- issues */
