@@ -519,6 +519,7 @@ textarea:focus-visible, input:focus-visible { outline: none; border-color: var(-
   font-size: 0.9rem;
 }
 .news p { margin: 0; }
+.news .link { flex-shrink: 0; white-space: nowrap; }
 .news b { font-weight: 600; }
 .new { margin-right: 6px; padding: 0 6px; border-radius: 4px; background: var(--sunk); color: var(--ink); font-size: 0.72rem; font-weight: 500; vertical-align: 1px; }
 
