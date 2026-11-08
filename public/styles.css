@@ -348,7 +348,7 @@ span.btn { cursor: default; }
 .btn.quiet:hover { background: var(--sunk); }
 .btn.danger { background: var(--danger-bg); color: var(--danger-ink); }
 
-.btn:focus-visible, .link:focus-visible, .chip:focus-visible, .icon-btn:focus-visible, .tl-post:focus-visible, summary:focus-visible {
+.btn:focus-visible, .quote:focus-visible, .back-link:focus-visible, .link:focus-visible, .chip:focus-visible, .icon-btn:focus-visible, .tl-post:focus-visible, summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -883,6 +883,9 @@ dialog.confirm { width: min(24rem, calc(100vw - 32px)); }
 body.legal-page .shell { max-width: 68rem; justify-content: flex-start; gap: 24px; padding: 24px; }
 .legal { flex: 1; display: grid; gap: 32px; align-content: start; }
 .legal section { display: grid; gap: 8px; }
+.legal-top { display: flex; align-items: center; gap: 12px; }
+.back-link { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; border-radius: var(--radius-sm); color: var(--ink); }
+.back-link:hover { background: var(--card); }
 .home-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; color: inherit; font-weight: 600; text-decoration: none; }
 .legal h2 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
 .legal h3 { margin: 8px 0 0; font-size: 1rem; font-weight: 600; }

@@ -607,7 +607,8 @@ function chooseStep() {
   fixBody.className = 'dlg-body choose'
   fill(fixBody,
     postFacts(review.post),
-    h('blockquote', { class: 'quote' }, review.post.text),
+    // tabindex: on a short screen this box scrolls, and keyboards need to reach it.
+    h('blockquote', { class: 'quote', tabindex: '0' }, review.post.text),
     h('fieldset', { class: 'options' }, h('legend', {}, 'What should happen?'), options),
     detail,
     error,
