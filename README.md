@@ -10,13 +10,21 @@ Queue Guard reads your Buffer queue, opens every link in your scheduled posts, a
 - duplicate posts
 - disconnected or paused channels
 
-Each issue has a one-click fix that goes straight back into Buffer.
+Each issue comes with a fix. You see exactly what will change, confirm it, and it goes straight back into Buffer.
 
 Turn on **Check my queue daily** and Queue Guard scans once a day while you're away (one Buffer API call), then shows what's new when you come back.
 
 Built on the [Buffer API](https://developers.buffer.com/) for [Buffer Commit](https://buffer.com/api/commit). Not an official Buffer product.
 
-> Status: in development.
+**Live:** https://queue-guard.vercel.app
+
+![The dashboard: problems found in a queue, grouped by post, beside a week timeline](.github/readme/dashboard.png)
+
+![The fix window: the problem, the suggested new time, and the choice of fixes](.github/readme/fix.png)
+
+<img src=".github/readme/phone.png" width="300" alt="The same problem list on a phone">
+
+The screenshots show a fictional shop's sample queue.
 
 ## Run it locally
 

@@ -55,6 +55,15 @@ test('the seeded queue raises exactly the planted issues', async () => {
     ['bluesky:channel_paused', 'instagram:channel_paused'])
 })
 
+// Never seeded: a real disconnected channel can't be planted from a script.
+test('a disconnected channel is one error, and outranks being paused', () => {
+  const channels = [{ id: 'c1', name: 'Harbor', service: 'bluesky', timezone: LAGOS, isDisconnected: true, isQueuePaused: true }]
+  const posts = [post('First', '2026-12-01T10:00:00Z'), post('Second', '2026-12-02T10:00:00Z', { id: 'p2' })]
+  const found = runChecks({ posts, channels, pages: new Map() })
+  assert.deepEqual(found.map((issue) => [issue.postId, issue.kind, issue.severity]), [[null, 'channel_disconnected', 'error']])
+  assert.match(found[0].title, /2 queued posts won't publish/)
+})
+
 /* --------------------------------------------------------- real pages */
 
 test('Shopify: an all-sold-out product is flagged, in its own currency', async () => {
