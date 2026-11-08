@@ -24,7 +24,7 @@ test('private, loopback, link-local, CGNAT and ULA addresses are blocked', () =>
 })
 
 test('public addresses are allowed, including IPv4-mapped ones', () => {
-  // ::ffff:0:0/96 in a BlockList blocks every IPv4 address (TROUBLESHOOTING #7).
+  // ::ffff:0:0/96 in a BlockList blocks every IPv4 address.
   for (const address of ['8.8.8.8', '1.1.1.1', '76.76.21.21', '2606:4700::1111', '::ffff:8.8.8.8']) {
     assert.ok(!isBlockedAddress(address), `${address} should be allowed`)
   }

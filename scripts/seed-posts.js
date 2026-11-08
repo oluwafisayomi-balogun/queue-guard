@@ -1,5 +1,5 @@
 // The test posts scripts/seed-queue.js puts in the paused queues. Each one
-// lists the issues a scan should raise for it (`expect`), so M2 can check the
+// lists the issues a scan should raise for it (`expect`), so the tests can check the
 // scan against this list rather than by eye. An empty list is a control: a
 // post that looks risky but is fine, and must stay quiet.
 //

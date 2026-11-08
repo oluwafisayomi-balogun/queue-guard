@@ -18,6 +18,10 @@ Built on the [Buffer API](https://developers.buffer.com/) for [Buffer Commit](ht
 
 **Live:** https://queue-guard.vercel.app
 
+**Demo video (under 2 minutes):** https://youtu.be/ZOvXqp43vqI
+
+> Status: finished and live. Entered in Buffer Commit, November 2026.
+
 ![The dashboard: problems found in a queue, grouped by post, beside a week timeline](.github/readme/dashboard.png)
 
 ![The fix window: the problem, the suggested new time, and the choice of fixes](.github/readme/fix.png)
