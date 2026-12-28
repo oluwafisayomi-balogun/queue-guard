@@ -57,7 +57,7 @@ function fakeScan(calls) {
 
 async function reset() {
   await query(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'))
-  await query('TRUNCATE users, quota RESTART IDENTITY CASCADE')
+  await query('TRUNCATE users, quota, call_limits, url_cache RESTART IDENTITY CASCADE')
 }
 
 // A connected user. The scan never decrypts the tokens: the fake stands in.
@@ -117,6 +117,16 @@ test('a daily run is skipped when the shared quota is low, before any Buffer cal
   assert.equal((await query('SELECT count(*)::int AS n FROM scans')).rows[0].n, 0)
 })
 
+test('the daily run deletes expired pages and limits, even on a day it scans nobody', { skip: skipDb }, async () => {
+  await reset()
+  await query(`INSERT INTO quota (client_id, remaining, quota_limit, reset_at) VALUES ('test-client', 40, 525, now() + interval '5 hours')`)
+  await query(`INSERT INTO url_cache (url, fetched_at) VALUES ('https://old.test/', now() - interval '2 hours'), ('https://fresh.test/', now())`)
+  await query(`INSERT INTO call_limits (key, uses, resets_at) VALUES ('old', 1, now() - interval '1 minute'), ('fresh', 1, now() + interval '1 minute')`)
+  assert.equal((await runWatch({ scan: fakeScan([]) })).stoppedFor, 'quota')
+  assert.deepEqual((await query('SELECT url FROM url_cache')).rows, [{ url: 'https://fresh.test/' }])
+  assert.deepEqual((await query('SELECT key FROM call_limits')).rows, [{ key: 'fresh' }])
+})
+
 test('one user failing does not stop the others, and a quota refusal stops the run', { skip: skipDb }, async () => {
   await reset()
   const ids = [await user('a'), await user('b'), await user('c')]
@@ -141,8 +151,10 @@ test('no scan starts after the time budget', { skip: skipDb }, async () => {
   await reset()
   await user('a')
   await user('b')
-  const slow = () => new Promise((resolve) => setTimeout(resolve, 30))
-  const result = await runWatch({ scan: slow, concurrency: 1, startBudgetMs: 10 })
+  // The cleanup and the "who's due" query run on the same clock, so the budget
+  // leaves them room on a busy machine.
+  const slow = () => new Promise((resolve) => setTimeout(resolve, 600))
+  const result = await runWatch({ scan: slow, concurrency: 1, startBudgetMs: 500 })
   assert.deepEqual({ ...result }, { due: 2, scanned: 1, failed: 0, notStarted: 1, stoppedFor: 'time' })
 })
 

@@ -10,7 +10,7 @@ if (TEST_DB && !local) throw new Error('TEST_DATABASE_URL must point at localhos
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB
 const skipDb = !TEST_DB && 'set TEST_DATABASE_URL to run the Postgres tests'
 
-const { DEFAULT_POLICY, extractJsonLd, extractMicrodataProduct, extractProductData, fetchPage, fetchPageUncached, isBlockedAddress } = await import('../lib/fetchPage.js')
+const { DEFAULT_POLICY, deleteExpiredPages, extractJsonLd, extractMicrodataProduct, extractProductData, factsFrom, fetchPage, fetchPageUncached, isBlockedAddress } = await import('../lib/fetchPage.js')
 const { closeDb, query } = await import('../lib/db.js')
 
 /* ------------------------------------------------------- the SSRF guard */
@@ -58,6 +58,8 @@ let server
 let base
 let policy
 let hits = 0
+const sent = {} // bytes written per path by the routes that never stop
+const closed = {} // per path, resolves when our side hung up
 const PRODUCT = '<script type="application/ld+json">{"@type":"Product","name":"Mug"}</script>'
 
 test.before(async () => {
@@ -76,7 +78,29 @@ test.before(async () => {
         res.end(PRODUCT + 'x'.repeat(3 * 1024 * 1024) + PRODUCT.replace('Mug', 'Late'))
       },
       '/slow': () => {}, // never answers
+      // Starts a page and then goes quiet, plain and compressed.
+      '/stall-plain': () => res.writeHead(200, { 'Content-Type': 'text/html' }).write('<html>'),
+      '/stall-gzip': () => stall('gzip', zlib.gzipSync('x'.repeat(100_000))),
+      '/stall-br': () => stall('br', zlib.brotliCompressSync('x'.repeat(100_000))),
+      '/cut-gzip': () => res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Encoding': 'gzip' }).end(zlib.gzipSync(PRODUCT).subarray(0, 40)),
+      '/endless-redirect': () => endless(302, { Location: '/page' }),
+      '/endless-video': () => endless(200, { 'Content-Type': 'video/mp4' }),
+      '/endless-404': () => endless(404, { 'Content-Type': 'text/html' }),
+      '/endless-zstd': () => endless(200, { 'Content-Type': 'text/html', 'Content-Encoding': 'zstd' }),
+      '/crowded': () => res.writeHead(200, { 'Content-Type': 'text/html' })
+        .end(`<script type="application/ld+json">[${Array(5_000).fill('{"@type":"Product","name":"One of too many"}').join()}]</script>`),
+      '/wordy': () => res.writeHead(200, { 'Content-Type': 'text/html' })
+        .end(`<script type="application/ld+json">[{"@type":"Product","name":"Mug\\u0000","description":"${'x'.repeat(500_000)}"},{"@type":"Organization","name":"Shop"}]</script>`),
     }[req.url]
+    function stall(encoding, body) {
+      res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Encoding': encoding }).write(body.subarray(0, 12))
+    }
+    function endless(status, headers) {
+      res.writeHead(status, headers)
+      sent[req.url] = 0
+      const timer = setInterval(() => { res.write(Buffer.alloc(64 * 1024)); sent[req.url] += 64 * 1024 }, 2)
+      closed[req.url] = new Promise((resolve) => res.on('close', () => { clearInterval(timer); resolve() }))
+    }
     route ? route() : res.writeHead(500).end()
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -144,6 +168,32 @@ test('a page that never answers times out', async () => {
   assert.equal((await fetchPageUncached(`${base}/slow`, { ...policy, timeoutMs: 200 })).error.code, 'timeout')
 })
 
+test('a page that starts and then stalls times out too, compressed or not', async () => {
+  for (const path of ['/stall-plain', '/stall-gzip', '/stall-br']) {
+    const started = Date.now()
+    const page = await Promise.race([
+      fetchPageUncached(`${base}${path}`, { ...policy, timeoutMs: 200 }),
+      new Promise((resolve) => { setTimeout(resolve, 3_000, 'still waiting') }),
+    ])
+    assert.equal(page.error?.code, 'timeout', `${path}: ${JSON.stringify(page)}`)
+    assert.ok(Date.now() - started < 1_500, path)
+  }
+})
+
+test('a compressed page cut off halfway is an error, not a hang', async () => {
+  assert.equal((await fetchPageUncached(`${base}/cut-gzip`, policy)).error.code, 'connection')
+})
+
+test('a body we do not need is dropped, not downloaded', async () => {
+  for (const [path, status] of [['/endless-redirect', 200], ['/endless-video', 200], ['/endless-404', 404], ['/endless-zstd', 200]]) {
+    const page = await fetchPageUncached(`${base}${path}`, policy)
+    assert.equal(page.error, null, path)
+    assert.equal(page.status, status, path)
+    const hungUp = await Promise.race([closed[path].then(() => true), new Promise((resolve) => { setTimeout(resolve, 2_000, false) })])
+    assert.ok(hungUp, `${path} was still downloading after ${sent[path]} bytes`)
+  }
+})
+
 test('a domain that does not exist is a dns failure', async () => {
   // .invalid is reserved and never resolves (RFC 6761).
   const page = await fetchPageUncached('https://queue-guard-test.invalid/', DEFAULT_POLICY)
@@ -159,6 +209,58 @@ test('a second fetch within the hour comes from url_cache', { skip: skipDb }, as
   assert.equal(hits - before, 1, 'the second fetch should not reach the server')
   assert.deepEqual(second.jsonld, first.jsonld)
   assert.equal(second.status, 200)
+})
+
+test('only the fields the checks read are kept, whatever size the page is', async () => {
+  const page = await fetchPageUncached(`${base}/wordy`, policy)
+  assert.deepEqual(page.jsonld, [{ '@type': 'Product', name: 'Mug' }])
+})
+
+test('a page with too much to keep counts as unchecked, never as half a list', async () => {
+  const page = await fetchPageUncached(`${base}/crowded`, policy)
+  assert.equal(page.error.code, 'too_large')
+  assert.deepEqual(page.jsonld, [])
+})
+
+test('expired pages are deleted and fresh ones stay', { skip: skipDb }, async () => {
+  await query(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'))
+  await query('TRUNCATE url_cache')
+  await query(`INSERT INTO url_cache (url, fetched_at) VALUES
+    ('https://fresh.test/', now() - interval '59 minutes'), ('https://old.test/', now() - interval '61 minutes')`)
+  await deleteExpiredPages()
+  assert.deepEqual((await query('SELECT url FROM url_cache')).rows, [{ url: 'https://fresh.test/' }])
+})
+
+/* ---------------------------------------------------------- crafted pages */
+
+// Each of these took seconds to hours when the parsing was done with regexes
+// that rescanned the page from every starting point.
+test('no crafted page can hold the parser up', () => {
+  const ld = (body) => `<script type="application/ld+json">${body}</script>`
+  const shapes = {
+    'spaces inside a block': (n) => ld(`x${' '.repeat(n)}x`),
+    'spaces before a CDATA end': (n) => ld(`x${' '.repeat(n)}]]>x`),
+    'comment slashes': (n) => ld('// '.repeat(n / 3)),
+    'script tags that never close': (n) => '<script '.repeat(n / 8),
+    'blocks that never end': (n) => '<script type="application/ld+json">'.repeat(n / 35),
+    'blocks with one end between them': (n) => `${'<script type="application/ld+json">'.repeat(n / 35)}</script>`,
+    'end tags that never close': (n) => `<script type="application/ld+json">${'</script '.repeat(n / 9)}`,
+    'div tags that never close': (n) => '<div '.repeat(n / 5),
+    'spaces inside a tag': (n) => `<div itemprop${' '.repeat(n)}>`,
+    'quotes inside a tag': (n) => `<div ${'itemprop="'.repeat(n / 10)}>`,
+    'deep arrays': (n) => ld('['.repeat(n / 2) + ']'.repeat(n / 2)),
+    'deep variants': (n) => ld(`${'{"@type":"Product","hasVariant":'.repeat(n / 34)}1${'}'.repeat(n / 34)}`),
+  }
+  // Small first: if one is slow again, it fails here instead of hanging at 2 MB.
+  for (const [size, limitMs] of [[32 * 1024, 100], [2 * 1024 * 1024, 1_000]]) {
+    for (const [name, page] of Object.entries(shapes)) {
+      const html = page(size)
+      const started = performance.now()
+      factsFrom(extractProductData(html))
+      const ms = performance.now() - started
+      assert.ok(ms < limitMs, `${name} at ${size} bytes took ${Math.round(ms)} ms`)
+    }
+  }
 })
 
 /* ---------------------------------------------------------------- JSON-LD */

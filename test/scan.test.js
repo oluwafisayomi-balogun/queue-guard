@@ -15,7 +15,8 @@ if (TEST_DB) process.env.DATABASE_URL = TEST_DB
 const skipDb = !TEST_DB && 'set TEST_DATABASE_URL to run the Postgres tests'
 
 const { fetchAll, readQueue, runScan } = await import('../lib/scan.js')
-const { extractProductData } = await import('../lib/fetchPage.js')
+const { extractProductData, factsFrom } = await import('../lib/fetchPage.js')
+const { connectUser, deleteUser } = await import('../lib/users.js')
 const { closeDb, query } = await import('../lib/db.js')
 const { seedPosts } = await import('../scripts/seed-posts.js')
 
@@ -95,6 +96,13 @@ test('readQueue merges scheduled, awaiting-approval and failed posts', async () 
   assert.deepEqual(posts.map((post) => post.id), ['a', 'b', 'c'])
 })
 
+test('fetchAll opens at most 200 links', async () => {
+  const links = Array.from({ length: 500 }, (_, i) => `https://example.com/${i}`)
+  const pages = await fetchAll(links, async (link) => ({ url: link }))
+  assert.equal(pages.size, 200)
+  assert.ok(pages.has(links[199]) && !pages.has(links[200]))
+})
+
 /* -------------------------------------------- against a real Postgres */
 
 // Buffer and the web are faked: Buffer returns the seeded queue, and every
@@ -123,7 +131,7 @@ const CHANNELS = ['bluesky', 'instagram'].map((id) => ({ id, name: id, service: 
 
 async function freshUser() {
   await query(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'))
-  await query('TRUNCATE users, quota RESTART IDENTITY CASCADE')
+  await query('TRUNCATE users, quota, call_limits, url_cache RESTART IDENTITY CASCADE')
   const { rows: [user] } = await query(`INSERT INTO users (buffer_account_id, organization_id) VALUES ('acct', 'org') RETURNING id`)
   // The scan never decrypts these: the fake Buffer stands in for graphql().
   await query(`INSERT INTO tokens (user_id, access_ct, refresh_ct, expires_at) VALUES ($1, '\\x00', '\\x00', now() + interval '1 hour')`, [user.id])
@@ -222,7 +230,47 @@ test('a user can scan six times in 15 minutes; the seventh is refused before any
   assert.equal(called, false)
   // The daily check doesn't count against it, and isn't blocked by it.
   await runScan(userId, { trigger: 'cron', graphql, fetchPage: fakeFetch })
-  // Old scans drop out of the window.
-  await query(`UPDATE scans SET started_at = now() - interval '16 minutes' WHERE user_id = $1`, [userId])
+  // The count starts again when the window ends.
+  await query(`UPDATE call_limits SET resets_at = now() - interval '1 second'`)
   await runScan(userId, { graphql, fetchPage: fakeFetch })
+})
+
+test('disconnecting and connecting again does not reset the scan limit', { skip: skipDb }, async () => {
+  await freshUser()
+  const graphql = fakeBuffer([], CHANNELS)
+  const connect = () => connectUser({ id: 'acct-2', organizations: [{ id: 'org', name: 'Org' }] }, { accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3_600_000 })
+  const before = await connect()
+  for (let i = 0; i < 6; i++) await runScan(before, { graphql, fetchPage: fakeFetch })
+  await deleteUser(before)
+  const after = await connect()
+  assert.notEqual(after, before)
+  await assert.rejects(runScan(after, { graphql, fetchPage: fakeFetch }), { status: 429 })
+})
+
+test('links past the first 200 are reported as unchecked, latest posts last', { skip: skipDb }, async () => {
+  const userId = await freshUser()
+  // Listed latest first, so the order has to come from dueAt.
+  const posts = Array.from({ length: 205 }, (_, i) => ({
+    id: `p${i}`, text: `See https://example.com/${i}`, status: 'scheduled', channelId: 'bluesky', dueAt: new Date(Date.UTC(2027, 0, 1) - i * 86_400_000).toISOString(),
+  }))
+  const result = await runScan(userId, { graphql: fakeBuffer(posts, CHANNELS), fetchPage: async (link) => ({ url: link, finalUrl: link, status: 200, jsonld: [], error: null, fetchedAt: new Date() }) })
+  assert.equal(result.linksChecked, 200)
+  assert.deepEqual(result.unchecked.map((link) => link.url).sort(), [0, 1, 2, 3, 4].map((i) => `https://example.com/${i}`))
+  assert.match(result.unchecked[0].reason, /200 links/)
+})
+
+test('a scan survives a page whose JSON-LD holds odd values, and deletes expired pages', { skip: skipDb }, async () => {
+  const userId = await freshUser()
+  await query(`INSERT INTO url_cache (url, fetched_at) VALUES ('https://old.test/', now() - interval '2 hours')`)
+  const odd = JSON.parse(`[
+    {"@type":"Product","name":"Mug \\u0000 \\ud83d","@id":7,"offers":{"availability":"OutOfStock","price":{"toString":1},"priceCurrency":"USD"}},
+    {"@type":"Event","name":{"toString":1},"startDate":{"valueOf":1,"toString":1},"endDate":[],"eventStatus":5}
+  ]`)
+  const post = { id: 'p1', text: 'Mugs, $20 https://odd.test/mug', status: 'scheduled', dueAt: '2027-01-05T10:00:00.000Z', channelId: 'bluesky' }
+  const result = await runScan(userId, {
+    graphql: fakeBuffer([post], CHANNELS),
+    fetchPage: async (link) => ({ url: link, finalUrl: link, status: 200, jsonld: factsFrom(odd), error: null, fetchedAt: new Date() }),
+  })
+  assert.deepEqual(result.issues.filter((found) => found.post_id === 'p1').map((found) => found.kind), ['product_unavailable'])
+  assert.equal((await query('SELECT 1 FROM url_cache')).rowCount, 0)
 })

@@ -112,6 +112,15 @@ CREATE TABLE IF NOT EXISTS quota (
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
 
+-- Who has used up their share of the quota lately (lib/limits.js). Not tied to
+-- users: disconnecting deletes the user, and must not reset the count. `key` is
+-- a keyed hash of the Buffer account id or IP address, never the value itself.
+CREATE TABLE IF NOT EXISTS call_limits (
+  key        text PRIMARY KEY,
+  uses       integer NOT NULL CHECK (uses > 0),
+  resets_at  timestamptz NOT NULL
+);
+
 -- Watch mode. When the user last loaded the dashboard: problems first
 -- raised after it are "new since your last visit". It also stops the daily
 -- scan for anyone who hasn't visited in 14 days (nobody is reading it).

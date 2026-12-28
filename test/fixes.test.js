@@ -234,7 +234,7 @@ test('graphql() says when a write may or may not have happened', async () => {
 // issue on each.
 async function setup() {
   await query(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'))
-  await query('TRUNCATE users, quota RESTART IDENTITY CASCADE')
+  await query('TRUNCATE users, quota, call_limits RESTART IDENTITY CASCADE')
   const user = async (account) => (await query(`INSERT INTO users (buffer_account_id, organization_id) VALUES ($1, 'org-1') RETURNING id`, [account])).rows[0].id
   const userId = await user('acct')
   const otherId = await user('other')
@@ -314,6 +314,29 @@ test('a reschedule: review reads the post once, apply sends the whole post once,
   const { rows: [scan] } = await query('SELECT snapshot FROM scans WHERE user_id = $1', [userId])
   assert.equal(scan.snapshot.posts.find((post) => post.id === 'bs-1').dueAt, '2026-11-29T09:00:00.000Z')
   assert.deepEqual((await logRows(userId)).map(({ action, ok }) => [action, ok]), [['reschedule', true]])
+})
+
+test('a user can open 20 fixes in 15 minutes; more are refused before any Buffer call, even all at once', { skip: skipDb }, async () => {
+  const { userId, otherId, staleIssue } = await setup()
+  const buffer = fakeBuffer(posts())
+  const open = () => reviewFix(userId, staleIssue, { graphql: buffer.graphql, now: NOW })
+  const results = await Promise.allSettled(Array.from({ length: 30 }, open))
+  assert.equal(results.filter((result) => result.status === 'fulfilled').length, 20)
+  assert.equal(buffer.calls.length, 20)
+  const { reason } = results.find((result) => result.status === 'rejected')
+  assert.equal(reason.status, 429)
+  assert.match(reason.message, /20 fixes opened in 15 minutes.*Try again in \d+ min/)
+
+  // The same Buffer account under a new user row, as after a disconnect.
+  await query(`UPDATE users SET buffer_account_id = 'gone' WHERE id = $1`, [userId])
+  await query(`UPDATE users SET buffer_account_id = 'acct' WHERE id = $1`, [otherId])
+  await query('UPDATE issues SET user_id = $1', [otherId])
+  await assert.rejects(reviewFix(otherId, staleIssue, { graphql: buffer.graphql, now: NOW }), { status: 429 })
+  assert.equal(buffer.calls.length, 20)
+
+  await query(`UPDATE call_limits SET resets_at = now() - interval '1 second'`)
+  await reviewFix(otherId, staleIssue, { graphql: buffer.graphql, now: NOW })
+  assert.equal(buffer.calls.length, 21)
 })
 
 test('the same review applied twice sends one write', { skip: skipDb }, async () => {

@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { seedPosts } from '../scripts/seed-posts.js'
-import { extractProductData } from '../lib/fetchPage.js'
+import { extractProductData, factsFrom } from '../lib/fetchPage.js'
 import { runChecks } from '../lib/checks/index.js'
 import { checkLink } from '../lib/checks/link.js'
 import { checkProduct, pricesIn } from '../lib/checks/product.js'
 import { checkEvent } from '../lib/checks/event.js'
+import { cleanText, eventDay } from '../lib/checks/util.js'
 import { checkTimePhrases } from '../lib/checks/timePhrases.js'
 import { checkDuplicates } from '../lib/checks/duplicates.js'
 
@@ -188,4 +189,56 @@ test('duplicates: only in the same channel, and a shared link alone is not enoug
   assert.equal(checkDuplicates([a, close]).length, 2, 'same link, 9 hours apart')
   assert.deepEqual(checkDuplicates([a, { ...close, dueAt: '2026-12-08T20:00:00Z' }]), [], 'same link, days apart')
   assert.deepEqual(checkDuplicates([a, { ...close, text: close.text.replace(link, 'https://shop.example.com/other') }]), [], 'different link')
+})
+
+/* ---------------------------------------------------------- odd values */
+
+test('no JSON-LD value can make a check throw, or leave something Postgres refuses', () => {
+  const odd = [null, true, 0, 7, -1, 1e999, '', ' ', '\u0000', '\ud83d', 'x'.repeat(5_000), '2026-99-99', '+275760-09-13T00:00:00Z', [], {}, [null], [[]], ['x'], [{}],
+    JSON.parse('{"toString":1,"valueOf":1}'), JSON.parse('[{"toString":1}]')]
+  const link = 'https://shop.test/mug?variant=1'
+  const base = {
+    product: { '@type': 'Product', name: 'Mug', url: link, offers: { availability: 'OutOfStock', price: '18', priceCurrency: 'USD', url: link } },
+    group: { '@type': 'ProductGroup', name: 'Mug', hasVariant: [{ '@id': link, url: link, offers: [{ availability: 'BackOrder', price: 18, priceCurrency: 'USD', url: link }] }] },
+    event: { '@type': 'Event', name: 'Fair', startDate: '2026-12-10', endDate: '2026-12-11', previousStartDate: '2026-12-12', eventStatus: 'EventRescheduled' },
+  }
+  const twin = { '@type': ['Product', 'Event'], url: 'https://shop.test/other' }
+  // Every copy of the node with one value, at any depth, swapped for an odd one.
+  function* swaps(node) {
+    for (const key of Object.keys(node)) {
+      for (const value of odd) yield Array.isArray(node) ? Object.assign([...node], { [key]: value }) : { ...node, [key]: value }
+      if (node[key] && typeof node[key] === 'object') {
+        for (const inner of swaps(node[key])) yield Array.isArray(node) ? Object.assign([...node], { [key]: inner }) : { ...node, [key]: inner }
+      }
+    }
+  }
+  let tried = 0
+  for (const node of Object.values(base).flatMap((node) => [...swaps(node)])) {
+    for (const nodes of [[node], [node, twin]]) {
+      // As the scan sees it, and raw, as a row cached by an older version.
+      for (const jsonld of [factsFrom(nodes), nodes]) {
+        const page = { url: link, finalUrl: link, status: 200, jsonld, error: null, fetchedAt: CHECKED }
+        const issues = runChecks({ posts: [post(`Only $20, Dec 12 ${link}`, '2026-12-15T10:00:00Z')], channels: [], pages: new Map([[link, page]]) })
+        const saved = JSON.stringify(issues)
+        assert.ok(!/\\u0000|\\ud83d|NaN|object Object/.test(saved), saved)
+        tried++
+      }
+    }
+  }
+  assert.ok(tried > 1_000, `only ${tried} tried`)
+})
+
+test('a price that is not a number is not compared', () => {
+  const link = 'https://shop.test/mug'
+  const page = { finalUrl: link, fetchedAt: CHECKED, jsonld: [{ '@type': 'Product', name: 'Mug', offers: { price: 'from 20', priceCurrency: 'USD' } }] }
+  assert.deepEqual(checkProduct(post(`Mugs, $18 ${link}`, '2026-12-01T10:00:00Z'), link, page), [])
+})
+
+test('text is cleaned for storage, and a day that does not exist is no day', () => {
+  assert.equal(cleanText('Caf\u00e9 \u{1F600}'), 'Caf\u00e9 \u{1F600}')
+  assert.equal(cleanText('a\u0000b\ud83d'), 'ab\ufffd')
+  assert.equal(cleanText(1984), '1984')
+  for (const value of ['', null, undefined, {}, [], true, NaN]) assert.equal(cleanText(value), null)
+  assert.equal(eventDay('2026-99-99', LAGOS), null)
+  assert.equal(eventDay('2026-12-19T10:00:00+01:00', LAGOS), '2026-12-19')
 })

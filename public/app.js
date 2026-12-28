@@ -2,6 +2,8 @@
 // the Buffer tokens. Post text, channel names and Buffer's messages are remote
 // data, so every element is built with DOM APIs and textContent, never
 // innerHTML. A test enforces this.
+import { connectError } from './connect-errors.js'
+
 const $ = (id) => document.getElementById(id)
 
 // h('p', { class: 'x' }, 'text', child) → <p class="x">text…</p>
@@ -937,8 +939,8 @@ $('logout').addEventListener('click', () => {
 
 // An OAuth error that came back on the redirect: show it, then clean the URL.
 const params = new URLSearchParams(location.search)
-if (params.get('error')) {
-  showError(params.get('error'))
+if (params.has('error')) {
+  showError(connectError(params.get('error')))
   history.replaceState({}, '', location.pathname)
 }
 
