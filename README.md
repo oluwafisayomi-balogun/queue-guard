@@ -20,7 +20,7 @@ Built on the [Buffer API](https://developers.buffer.com/) for [Buffer Commit](ht
 
 **Demo video (under 2 minutes):** https://youtu.be/ZOvXqp43vqI
 
-**On Buffer:** [Queue Guard in the Buffer Commit submissions](https://buffer.com/api/commit/submissions/page/9)
+**On Buffer:** search for "Queue Guard" in the [Buffer Commit submissions](https://buffer.com/api/commit/submissions)
 
 > Status: finished and live. Entered in Buffer Commit, November 2026.
 
