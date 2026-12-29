@@ -7,7 +7,7 @@ import { runChecks } from '../lib/checks/index.js'
 import { checkLink } from '../lib/checks/link.js'
 import { checkProduct, pricesIn } from '../lib/checks/product.js'
 import { checkEvent } from '../lib/checks/event.js'
-import { cleanText, eventDay } from '../lib/checks/util.js'
+import { cleanText, datesIn, eventDay, linksIn } from '../lib/checks/util.js'
 import { checkTimePhrases } from '../lib/checks/timePhrases.js'
 import { checkDuplicates } from '../lib/checks/duplicates.js'
 
@@ -164,6 +164,35 @@ test('prices: discounts and thresholds are not the product price', () => {
   assert.deepEqual(pricesIn('$5 off, free shipping over $50, spend $100'), [])
   assert.deepEqual(pricesIn('Just ₦35,000 or USD 25').map((p) => [p.amount, p.currency]), [[35000, 'NGN'], [25, 'USD']])
   assert.deepEqual(pricesIn('25% off everything'), [])
+})
+
+test('links: punctuation after a link is dropped, inside it is kept', () => {
+  assert.deepEqual(linksIn('See https://a.test/x. (Or https://a.test/y?b=1,2)!'), ['https://a.test/x', 'https://a.test/y?b=1,2'])
+  assert.deepEqual(linksIn('https://a.test/a...b?!;:)].,'), ['https://a.test/a...b'])
+  assert.deepEqual(linksIn('No links here.'), [])
+})
+
+test('long post text is read in linear time', () => {
+  const shapes = {
+    'dots in a link': (n) => `https://a.test/${'.'.repeat(n)}a`,
+    'many links': (n) => 'https://a.test/ '.repeat(n / 16),
+    'links run together': (n) => 'https://'.repeat(n / 8),
+    'commas in a price': (n) => `$1${','.repeat(n)}a`,
+    'digits in a price': (n) => `$${'1'.repeat(n)}a`,
+    'currency signs': (n) => '$'.repeat(n),
+    'currency codes': (n) => 'USD '.repeat(n / 4),
+    spaces: (n) => `a${' '.repeat(n)}a`,
+  }
+  const readers = { linksIn, pricesIn, datesIn: (text) => datesIn(text, new Date('2026-12-15T10:00:00Z'), LAGOS) }
+  for (const [shape, make] of Object.entries(shapes)) {
+    const text = make(60_000)
+    for (const [name, read] of Object.entries(readers)) {
+      const started = performance.now()
+      read(text)
+      const ms = performance.now() - started
+      assert.ok(ms < 1_000, `${name}, ${shape}: ${Math.round(ms)} ms`)
+    }
+  }
 })
 
 test('a failed post says why, with Buffer\'s help link', () => {

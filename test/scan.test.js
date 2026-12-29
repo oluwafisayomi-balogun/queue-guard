@@ -14,7 +14,7 @@ if (TEST_DB && !local) throw new Error('TEST_DATABASE_URL must point at localhos
 if (TEST_DB) process.env.DATABASE_URL = TEST_DB
 const skipDb = !TEST_DB && 'set TEST_DATABASE_URL to run the Postgres tests'
 
-const { fetchAll, readQueue, runScan } = await import('../lib/scan.js')
+const { fetchAll, postSummary, readQueue, recheckPost, runScan, updateSnapshotPost } = await import('../lib/scan.js')
 const { extractProductData, factsFrom } = await import('../lib/fetchPage.js')
 const { connectUser, deleteUser } = await import('../lib/users.js')
 const { closeDb, query } = await import('../lib/db.js')
@@ -101,6 +101,15 @@ test('fetchAll opens at most 200 links', async () => {
   const pages = await fetchAll(links, async (link) => ({ url: link }))
   assert.equal(pages.size, 200)
   assert.ok(pages.has(links[199]) && !pages.has(links[200]))
+})
+
+test('a preview is cut on a whole character, and holds nothing Postgres refuses', () => {
+  const preview = (text) => postSummary({ id: 'p', text }).preview
+  assert.equal(preview(`${'a'.repeat(298)}\u{1F600}${'b'.repeat(20)}`), `${'a'.repeat(298)}…`)
+  assert.equal(preview(`${'a'.repeat(297)}\u{1F600}${'b'.repeat(20)}`), `${'a'.repeat(297)}\u{1F600}…`)
+  assert.equal(preview('a'.repeat(300)), 'a'.repeat(300))
+  assert.equal(preview('a\0b \ud83d c'), 'ab \ufffd c')
+  assert.equal(preview(null), '')
 })
 
 /* -------------------------------------------- against a real Postgres */
@@ -274,3 +283,30 @@ test('a scan survives a page whose JSON-LD holds odd values, and deletes expired
   assert.deepEqual(result.issues.filter((found) => found.post_id === 'p1').map((found) => found.kind), ['product_unavailable'])
   assert.equal((await query('SELECT 1 FROM url_cache')).rowCount, 0)
 })
+
+// Each of these failed the whole scan. The last two are past the preview: the
+// link itself is what gets stored.
+const ODD_TEXTS = {
+  'an emoji across the preview cut': `${'a'.repeat(298)}\u{1F600}${'b'.repeat(20)}`,
+  'a NUL': 'Mugs\0 are back',
+  'half an emoji': 'Mugs \ud83d are back',
+  'a NUL in a link': `${'a'.repeat(320)} https://a.test/x\0y`,
+  'half an emoji in a link': `${'a'.repeat(320)} https://a.test/\ud83d`,
+}
+
+for (const [name, text] of Object.entries(ODD_TEXTS)) {
+  test(`a scan and a recheck survive a post with ${name}`, { skip: skipDb }, async () => {
+    const userId = await freshUser()
+    const post = { id: 'p1', text, status: 'scheduled', dueAt: '2027-01-05T10:00:00.000Z', channelId: 'bluesky' }
+    const gone = async (link) => ({ url: link, finalUrl: link, status: 404, jsonld: [], error: null, fetchedAt: new Date() })
+    const kinds = text.includes('https://') ? ['link_broken'] : []
+
+    const result = await runScan(userId, { graphql: fakeBuffer([{ ...post }], CHANNELS), fetchPage: gone })
+    assert.deepEqual(result.issues.filter((found) => found.post_id === 'p1').map((found) => found.kind), kinds)
+
+    // What a fix does once Buffer has taken the new text.
+    await updateSnapshotPost(userId, 'p1', post)
+    assert.deepEqual((await recheckPost(userId, post, CHANNELS[0], gone)).map((found) => found.kind), kinds)
+    assert.equal(post.text, text, 'the post handed in is left as it was')
+  })
+}
